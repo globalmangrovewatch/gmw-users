@@ -2,6 +2,7 @@
 
 import type { ComponentProps } from 'react'
 
+import Info from '@/components/svgs/Info'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import language from '@/language'
 import { cn } from '@/lib/cn'
@@ -25,9 +26,7 @@ function TrainingEnvironmentFrame({ children, className, ...props }: ComponentPr
       <Popover>
         <PopoverTrigger className='flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-[13px] font-bold text-black/85 uppercase'>
           {pageLanguage.title}
-          <span className='flex size-7.5 items-center justify-center rounded-full border-2 border-[rgba(0,60,57,0.15)]'>
-            <img src='/images/icon-info.svg' alt='' width={20} height={20} />
-          </span>
+          <Info className='size-7.5 shrink-0' />
         </PopoverTrigger>
         <PopoverContent className='max-w-xs p-3 text-sm'>{pageLanguage.description}</PopoverContent>
       </Popover>
