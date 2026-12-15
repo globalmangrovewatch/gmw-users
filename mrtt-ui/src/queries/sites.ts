@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
+import { isTrainingMode } from '@/lib/trainingMode'
 import type { Id, MonitoringForm, RegistrationAnswer, Site } from '@/types/api'
 
 type SiteId = Id | string
@@ -69,10 +70,12 @@ const useInvalidateSites = () => {
     ])
 }
 
+// `training` tells the API whether the site was created in the training environment.
 export function useCreateSite() {
   const invalidateSites = useInvalidateSites()
   return useMutation({
-    mutationFn: (site: SiteInput) => api.post<Site>('/sites', site),
+    mutationFn: (site: SiteInput) =>
+      api.post<Site>('/sites', { ...site, training: isTrainingMode() }),
     onSuccess: () => invalidateSites()
   })
 }

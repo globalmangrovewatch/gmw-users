@@ -256,6 +256,7 @@ describe('SiteForm', () => {
     expect(body).toEqual({
       site_name: 'Mangrove bay',
       landscape_id: 7,
+      training: false,
       section_data_visibility: {
         1: 'public',
         ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => [n, 'private']))
