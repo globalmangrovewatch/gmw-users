@@ -75,10 +75,19 @@ describe('SidebarSettings', () => {
     const dialogElement = await screen.findByRole('dialog', {
       name: language.trainingEnvironment.title
     })
-    expect(within(dialogElement).getByText(dialog.purpose)).toBeInTheDocument()
-    expect(
-      within(dialogElement).getByRole('link', { name: dialog.userGuideButton })
-    ).toHaveAttribute('target', '_blank')
+    for (const paragraph of dialog.purpose) {
+      expect(within(dialogElement).getByText(paragraph)).toBeInTheDocument()
+    }
+    expect(within(dialogElement).getByText(dialog.note)).toBeInTheDocument()
+    const userGuideLink = within(dialogElement).getByRole('link', { name: dialog.userGuideButton })
+    expect(userGuideLink).toHaveAttribute('target', '_blank')
+    // Focus starts on the text, so the dialog opens scrolled to the top, not at the link.
+    await waitFor(() =>
+      expect(
+        within(dialogElement).getByText(dialog.purpose[0]).parentElement?.parentElement
+      ).toHaveFocus()
+    )
+    expect(userGuideLink).not.toHaveFocus()
     // Opening the dialog doesn't switch yet.
     expect(isTrainingMode()).toBe(false)
     expect(toggle).not.toBeChecked()
@@ -87,6 +96,26 @@ describe('SidebarSettings', () => {
     expect(isTrainingMode()).toBe(true)
     expect(toggle).toBeChecked()
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('swaps to the about text from Learn more, in the same dialog, and back', async () => {
+    const user = userEvent.setup()
+    render(<SidebarSettings />)
+    await user.click(screen.getByRole('switch', { name: language.sidebar.trainingEnvironment }))
+    const dialogElement = await screen.findByRole('dialog', {
+      name: language.trainingEnvironment.title
+    })
+
+    await user.click(within(dialogElement).getByRole('button', { name: dialog.aboutButton }))
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(within(dialogElement).getByText(/open-access resource/)).toBeInTheDocument()
+    expect(within(dialogElement).queryByText(dialog.purpose[0])).not.toBeInTheDocument()
+    // Entering or leaving training mode stays available on the about text.
+    expect(within(dialogElement).getByRole('button', { name: dialog.access })).toBeInTheDocument()
+
+    await user.click(within(dialogElement).getByRole('button', { name: dialog.back }))
+    expect(within(dialogElement).getByText(dialog.purpose[0])).toBeInTheDocument()
+    expect(within(dialogElement).queryByText(/open-access resource/)).not.toBeInTheDocument()
   })
 
   it('leaves training mode from the dialog', async () => {

@@ -307,8 +307,12 @@ const trainingEnvironment = {
     'You are in the training environment. Sites, landscapes and organizations created here are for practice and do not affect real data. Turn it off from the sidebar.',
   dialog: {
     purposeTitle: 'Purpose of the sandbox environment',
-    purpose:
-      'The training environment is a sandbox for learning the MRTT. It works like the real tool, but sites, landscapes and organizations you create or edit here are kept apart from real data, so you can practise recording restoration projects, try out the forms and run training sessions without affecting anyone else. When you are ready to record real projects, leave the training environment from the sidebar.',
+    purpose: [
+      'Welcome to the Mangrove Restoration Tracker Tool (MRTT) Training Environment—a sandbox space designed to help you master the MRTT data entry workflow before submitting live project records to the global database.',
+      'Here, you can freely explore the MRTT portal’s structure and practice how to log pre-restoration baselines, active restoration interventions, and long-term post-restoration monitoring data without affecting real-world datasets. You can test different types of data inputs, experiment with spatial boundary uploads, and familiarize yourself with required fields and validation rules at your own pace.'
+    ],
+    noteLabel: 'Note:',
+    note: 'Because this is a dedicated practice environment, all entries created here are for training purposes only and will not appear on the public Global Mangrove Watch platform. Once you are confident with the workflow, switch over to the live MRTT portal to officially register and track your restoration projects.',
     documentationTitle: 'Relevant documentation',
     userGuidesTitle: 'MRTT user guides',
     userGuides:
@@ -317,6 +321,7 @@ const trainingEnvironment = {
     aboutTitle: 'About the MRTT',
     about: 'explains what the tool is for and what it records across a restoration project.',
     aboutButton: 'Learn more',
+    back: 'Back',
     access: 'Access the training environment',
     leave: 'Leave the training environment'
   }

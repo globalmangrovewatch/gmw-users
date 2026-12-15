@@ -1,8 +1,10 @@
 'use client'
 
-import { useState, type ComponentProps } from 'react'
+import { useRef, useState, type ComponentProps } from 'react'
 
-import AboutDialog, { USER_GUIDE_URL } from '@/components/about'
+import { LuArrowLeft } from 'react-icons/lu'
+
+import { AboutContent, USER_GUIDE_URL } from '@/components/about'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
@@ -35,7 +37,20 @@ function SectionTitle({ className, ...props }: ComponentProps<'h3'>) {
  */
 function TrainingEnvironmentDialog({ isOpen, setIsOpen }: TrainingEnvironmentDialogProps) {
   const isTraining = useTrainingMode()
-  const [isAboutOpen, setIsAboutOpen] = useState(false)
+  // "Learn more" swaps the dialog's text for the about text instead of opening a second dialog.
+  const [view, setView] = useState<'training' | 'about'>('training')
+  // Focus the text, not its first link: that link sits below the fold and focusing it
+  // would open the dialog scrolled to the bottom.
+  const contentRef = useRef<HTMLDivElement>(null)
+
+  const showView = (next: typeof view) => {
+    setView(next)
+    // The clicked button goes away with the swap: keep focus in the dialog, at the top.
+    if (contentRef.current) {
+      contentRef.current.scrollTop = 0
+      contentRef.current.focus()
+    }
+  }
 
   const handleToggle = () => {
     setTrainingMode(!isTraining)
@@ -43,36 +58,68 @@ function TrainingEnvironmentDialog({ isOpen, setIsOpen }: TrainingEnvironmentDia
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className='max-w-130 gap-2 p-7.5 sm:p-7.5'>
+    <Dialog
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      // Reopening starts on the training text; reset once closed so it doesn't flash.
+      onOpenChangeComplete={(open) => {
+        if (!open) setView('training')
+      }}>
+      <DialogContent className='max-w-130 gap-2 p-7.5 sm:p-7.5' initialFocus={contentRef}>
         <DialogTitle className='pr-8 text-3xl leading-[45px] font-normal tracking-[2px] text-text uppercase'>
           {language.trainingEnvironment.title}
         </DialogTitle>
 
         <div className='relative min-h-0'>
-          <div className='flex max-h-89 flex-col gap-2 overflow-y-auto pb-15.5 text-sm leading-[20.02px] text-text'>
-            <SectionTitle>{dialogLanguage.purposeTitle}</SectionTitle>
-            <DialogDescription className='text-sm leading-[20.02px] text-text'>
-              {dialogLanguage.purpose}
-            </DialogDescription>
+          <div
+            ref={contentRef}
+            tabIndex={-1}
+            className='flex max-h-89 flex-col gap-2 overflow-y-auto pb-15.5 text-sm leading-[20.02px] text-text outline-none'>
+            {view === 'about' ? (
+              <>
+                <Button
+                  variant='outline'
+                  className='self-start'
+                  onClick={() => showView('training')}>
+                  <LuArrowLeft className='size-4 shrink-0' aria-hidden='true' />
+                  {dialogLanguage.back}
+                </Button>
+                <SectionTitle>{dialogLanguage.aboutTitle}</SectionTitle>
+                <AboutContent />
+              </>
+            ) : (
+              <>
+                <SectionTitle>{dialogLanguage.purposeTitle}</SectionTitle>
+                <DialogDescription
+                  render={<div />}
+                  className='flex flex-col gap-2 text-sm leading-[20.02px] text-text'>
+                  {dialogLanguage.purpose.map((paragraph) => (
+                    <p key={paragraph}>{paragraph}</p>
+                  ))}
+                  <p>
+                    <strong>{dialogLanguage.noteLabel}</strong> {dialogLanguage.note}
+                  </p>
+                </DialogDescription>
 
-            <SectionTitle>{dialogLanguage.documentationTitle}</SectionTitle>
-            <div className='flex flex-col items-start gap-4'>
-              <p>
-                <strong>{dialogLanguage.userGuidesTitle}</strong> {dialogLanguage.userGuides}
-              </p>
-              <Button
-                variant='outline'
-                render={<a href={USER_GUIDE_URL} target='_blank' rel='noreferrer' />}>
-                {dialogLanguage.userGuideButton}
-              </Button>
-              <p>
-                <strong>{dialogLanguage.aboutTitle}</strong> {dialogLanguage.about}
-              </p>
-              <Button variant='outline' onClick={() => setIsAboutOpen(true)}>
-                {dialogLanguage.aboutButton}
-              </Button>
-            </div>
+                <SectionTitle>{dialogLanguage.documentationTitle}</SectionTitle>
+                <div className='flex flex-col items-start gap-4'>
+                  <p>
+                    <strong>{dialogLanguage.userGuidesTitle}</strong> {dialogLanguage.userGuides}
+                  </p>
+                  <Button
+                    variant='outline'
+                    render={<a href={USER_GUIDE_URL} target='_blank' rel='noreferrer' />}>
+                    {dialogLanguage.userGuideButton}
+                  </Button>
+                  <p>
+                    <strong>{dialogLanguage.aboutTitle}</strong> {dialogLanguage.about}
+                  </p>
+                  <Button variant='outline' onClick={() => showView('about')}>
+                    {dialogLanguage.aboutButton}
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
           {/* Fades the list out above the button, hinting there is more to scroll. */}
           <div
@@ -92,8 +139,6 @@ function TrainingEnvironmentDialog({ isOpen, setIsOpen }: TrainingEnvironmentDia
           />
           {isTraining ? dialogLanguage.leave : dialogLanguage.access}
         </Button>
-        {/* Nested in the popup so Base UI stacks it over this dialog. */}
-        <AboutDialog isOpen={isAboutOpen} setIsOpen={setIsAboutOpen} />
       </DialogContent>
     </Dialog>
   )
