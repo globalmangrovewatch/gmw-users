@@ -116,6 +116,8 @@ describe('SidebarSettings', () => {
       ).toHaveFocus()
     )
     expect(userGuideLink).not.toHaveFocus()
+    // The live-records warning is only for leaving training mode.
+    expect(within(dialogElement).queryByText(dialog.leaveWarning)).not.toBeInTheDocument()
     // Opening the dialog doesn't switch yet.
     expect(isTrainingMode()).toBe(false)
     expect(toggle).not.toBeChecked()
@@ -138,6 +140,10 @@ describe('SidebarSettings', () => {
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
     expect(within(dialogElement).getByText(/open-access resource/)).toBeInTheDocument()
     expect(within(dialogElement).queryByText(dialog.purpose[0])).not.toBeInTheDocument()
+    expect(within(dialogElement).queryByText(dialog.documentationTitle)).not.toBeInTheDocument()
+    expect(
+      within(dialogElement).queryByRole('link', { name: dialog.userGuideButton })
+    ).not.toBeInTheDocument()
     // Entering or leaving training mode stays available on the about text.
     expect(within(dialogElement).getByRole('button', { name: dialog.access })).toBeInTheDocument()
 
@@ -152,7 +158,20 @@ describe('SidebarSettings', () => {
     render(<SidebarSettings />)
 
     await user.click(screen.getByRole('switch', { name: language.sidebar.trainingEnvironment }))
-    await user.click(await screen.findByRole('button', { name: dialog.leave }))
+    const dialogElement = await screen.findByRole('dialog', {
+      name: language.trainingEnvironment.title
+    })
+    // Leaving swaps the sandbox purpose for a warning that the site being made will disappear.
+    expect(dialogElement).toHaveAccessibleDescription(expect.stringContaining(dialog.leaveWarning))
+    expect(within(dialogElement).getByText(dialog.leaveWarningTitle)).toBeInTheDocument()
+    expect(within(dialogElement).queryByText(dialog.purposeTitle)).not.toBeInTheDocument()
+    expect(within(dialogElement).queryByText(dialog.purpose[0])).not.toBeInTheDocument()
+    expect(within(dialogElement).queryByText(dialog.documentationTitle)).not.toBeInTheDocument()
+    expect(
+      within(dialogElement).queryByRole('link', { name: dialog.userGuideButton })
+    ).not.toBeInTheDocument()
+
+    await user.click(within(dialogElement).getByRole('button', { name: dialog.leave }))
     expect(isTrainingMode()).toBe(false)
   })
 

@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ComponentProps } from 'react'
 
-import { LuArrowLeft } from 'react-icons/lu'
+import { LuArrowLeft, LuTriangleAlert } from 'react-icons/lu'
 
 import { AboutContent, USER_GUIDE_URL } from '@/components/about'
 import { Button } from '@/components/ui/button'
@@ -74,7 +74,13 @@ function TrainingEnvironmentDialog({ isOpen, setIsOpen }: TrainingEnvironmentDia
           <div
             ref={contentRef}
             tabIndex={-1}
-            className='flex max-h-89 flex-col gap-2 overflow-y-auto pb-15.5 text-sm leading-[20.02px] text-text outline-none'>
+            className={cn(
+              'flex max-h-89 flex-col gap-2 overflow-y-auto text-sm leading-[20.02px] text-text outline-none',
+              // Room for the fade below; the leave warning alone is short and needs neither.
+              !isTraining && 'pb-15.5'
+            )}>
+            {/* Entering explains the sandbox and links its docs; leaving only warns that the
+                site being made there will be lost. */}
             {view === 'about' ? (
               <>
                 <Button
@@ -87,6 +93,19 @@ function TrainingEnvironmentDialog({ isOpen, setIsOpen }: TrainingEnvironmentDia
                 <SectionTitle>{dialogLanguage.aboutTitle}</SectionTitle>
                 <AboutContent />
               </>
+            ) : isTraining ? (
+              <DialogDescription
+                render={<div />}
+                className='flex gap-3 rounded-xl border border-[#b5b03a] bg-[#d7d367]/30 p-3 text-sm leading-[20.02px] text-text'>
+                <LuTriangleAlert
+                  className='mt-0.5 size-5 shrink-0 text-[#8a861f]'
+                  aria-hidden='true'
+                />
+                <span className='flex flex-col gap-1'>
+                  <strong>{dialogLanguage.leaveWarningTitle}</strong>
+                  <span>{dialogLanguage.leaveWarning}</span>
+                </span>
+              </DialogDescription>
             ) : (
               <>
                 <SectionTitle>{dialogLanguage.purposeTitle}</SectionTitle>
@@ -122,10 +141,12 @@ function TrainingEnvironmentDialog({ isOpen, setIsOpen }: TrainingEnvironmentDia
             )}
           </div>
           {/* Fades the list out above the button, hinting there is more to scroll. */}
-          <div
-            aria-hidden='true'
-            className='pointer-events-none absolute inset-x-0 bottom-0 h-15.5 bg-linear-to-t from-white to-white/0'
-          />
+          {!isTraining && (
+            <div
+              aria-hidden='true'
+              className='pointer-events-none absolute inset-x-0 bottom-0 h-15.5 bg-linear-to-t from-white to-white/0'
+            />
+          )}
         </div>
 
         <Button className='self-start py-3 pr-4 pl-3' onClick={handleToggle}>

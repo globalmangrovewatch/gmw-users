@@ -322,6 +322,9 @@ const trainingEnvironment = {
     about: 'explains what the tool is for and what it records across a restoration project.',
     aboutButton: 'Learn more',
     back: 'Back',
+    leaveWarningTitle: 'Leaving the training environment',
+    leaveWarning:
+      'Sites created in the training environment only exist here. If you leave, the site you are working on will disappear and won’t appear anywhere, including the live MRTT.',
     access: 'Access the training environment',
     leave: 'Leave the training environment'
   }
