@@ -10,18 +10,18 @@ import CheckboxWithLabel from '@/components/form/CheckboxWithLabel'
 import { FormInput, FormSelect } from '@/components/form/FormInput'
 import {
   FormLayout,
-  FormPageHeader,
   FormQuestionDiv,
   StickyFormLabel,
   stickyFormLabelClassName
 } from '@/components/form/layout'
+import { SiteFormHeader } from '@/components/form/SiteFormHeader'
 import FormValidationMessageIfErrors from '@/components/FormValidationMessageIfErrors'
 import LoadingIndicator from '@/components/LoadingIndicator'
 import DeleteMonitoringForm from '@/components/MonitoringForm/DeleteMonitoringForm'
 import MonitoringDateField from '@/components/MonitoringForm/MonitoringDateField'
 import QuestionNav from '@/components/QuestionNav'
 import { ContentWrapper } from '@/components/ui/layout'
-import { ErrorText, PageSubtitle, PageTitle } from '@/components/ui/typography'
+import { ErrorText } from '@/components/ui/typography'
 import { unitOptions } from '@/data/ecologicalOptions'
 import { monitoringIndicators } from '@/data/monitoringIndicators'
 import { ecologicalStatusOutcomes as questions } from '@/data/questions'
@@ -32,7 +32,6 @@ import { findRegistationDataItem } from '@/library/findDataItems'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import { useInitializeQuestionMappedFormMonitors } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
 import useMonitoringFormId from '@/library/useMonitoringFormId'
-import useSiteInfo from '@/library/useSiteInfo'
 import { siteQueries } from '@/queries/sites'
 import type { RegistrationAnswer } from '@/types/api'
 
@@ -81,7 +80,6 @@ function EcologicalStatusAndOutcomesForm() {
   const form = useFormContext<RegistrationFormValues>()
   const { control } = form
   const errors = form.formState.errors
-  const { site_name } = useSiteInfo()
   const { siteId } = useParams<{ siteId: string }>()
   const monitoringFormId = useMonitoringFormId()
 
@@ -157,12 +155,9 @@ function EcologicalStatusAndOutcomesForm() {
 
   return (
     <ContentWrapper>
-      <FormPageHeader>
-        <PageTitle>
-          {language.pages.siteQuestionsOverview.formName.ecologicalStatusOutcomes}
-        </PageTitle>
-        <PageSubtitle>{site_name}</PageSubtitle>
-      </FormPageHeader>
+      <SiteFormHeader
+        title={language.pages.siteQuestionsOverview.formName.ecologicalStatusOutcomes}
+      />
       <QuestionNav
         isFormSaving={false}
         isFormSaveError={false}

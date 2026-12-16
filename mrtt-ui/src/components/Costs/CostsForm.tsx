@@ -6,26 +6,21 @@ import { useFieldArray, useFormContext, useWatch } from 'react-hook-form'
 
 import CheckboxGroupWithLabelAndController from '@/components/CheckboxGroupWithLabelAndController'
 import { FormInput, FormSelect } from '@/components/form/FormInput'
-import {
-  FormLayout,
-  FormPageHeader,
-  FormQuestionDiv,
-  stickyFormLabelClassName
-} from '@/components/form/layout'
+import { FormLayout, FormQuestionDiv, stickyFormLabelClassName } from '@/components/form/layout'
+import { SiteFormHeader } from '@/components/form/SiteFormHeader'
 import FormValidationMessageIfErrors from '@/components/FormValidationMessageIfErrors'
 import LoadingIndicator from '@/components/LoadingIndicator'
 import QuestionNav from '@/components/QuestionNav'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ContentWrapper } from '@/components/ui/layout'
-import { ErrorText, PageSubtitle, PageTitle } from '@/components/ui/typography'
+import { ErrorText } from '@/components/ui/typography'
 import { costs as questions } from '@/data/questions'
 import type { RegistrationFormValues } from '@/forms/schemas'
 import language from '@/language'
 import { findRegistationDataItem } from '@/library/findDataItems'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
-import useSiteInfo from '@/library/useSiteInfo'
 import type { RegistrationAnswer } from '@/types/api'
 
 import AddProjectFunderNamesRow from './AddProjectFunderNamesRow'
@@ -73,7 +68,6 @@ function CostsForm() {
   const form = useFormContext<RegistrationFormValues>()
   const { control } = form
   const errors = form.formState.errors
-  const { site_name } = useSiteInfo()
   const { siteId } = useParams<{ siteId: string }>()
   const [hasEndDate, setHasEndDate] = useState(false)
   const [showAddFunderRow, setShowAddFunderRow] = useState(false)
@@ -125,10 +119,7 @@ function CostsForm() {
 
   return (
     <ContentWrapper>
-      <FormPageHeader>
-        <PageTitle>{language.pages.siteQuestionsOverview.formName.costs}</PageTitle>
-        <PageSubtitle>{site_name}</PageSubtitle>
-      </FormPageHeader>
+      <SiteFormHeader title={language.pages.siteQuestionsOverview.formName.costs} />
       <QuestionNav isFormSaving={false} isFormSaveError={false} currentSection='costs' />
       <FormValidationMessageIfErrors formErrors={errors} />
 

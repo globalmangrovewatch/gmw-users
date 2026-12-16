@@ -9,17 +9,17 @@ import CheckboxWithLabel from '@/components/form/CheckboxWithLabel'
 import { FormInput, FormSelect } from '@/components/form/FormInput'
 import {
   FormLayout,
-  FormPageHeader,
   FormQuestionDiv,
   StickyFormLabel,
   stickyFormLabelClassName
 } from '@/components/form/layout'
+import { SiteFormHeader } from '@/components/form/SiteFormHeader'
 import FormValidationMessageIfErrors from '@/components/FormValidationMessageIfErrors'
 import LoadingIndicator from '@/components/LoadingIndicator'
 import QuestionNav from '@/components/QuestionNav'
 import { Button } from '@/components/ui/button'
 import { ContentWrapper } from '@/components/ui/layout'
-import { ErrorText, PageSubtitle, PageTitle } from '@/components/ui/typography'
+import { ErrorText } from '@/components/ui/typography'
 import { preRestorationAssessment as questions } from '@/data/questions'
 import type { RegistrationFormValues } from '@/forms/schemas'
 import language from '@/language'
@@ -27,7 +27,6 @@ import { findRegistationDataItem } from '@/library/findDataItems'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import organizeMangroveSpeciesList from '@/library/organizeMangroveSpeciesList'
 import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
-import useSiteInfo from '@/library/useSiteInfo'
 import type { RegistrationAnswer } from '@/types/api'
 
 import AddPhysicalMeasurementRow from './AddPhysicalMeasurementRow'
@@ -61,7 +60,6 @@ function PreRestorationAssessmentForm() {
   const form = useFormContext<RegistrationFormValues>()
   const { control } = form
   const errors = form.formState.errors
-  const { site_name } = useSiteInfo()
   const { siteId } = useParams<{ siteId: string }>()
 
   const {
@@ -152,12 +150,9 @@ function PreRestorationAssessmentForm() {
 
   return (
     <ContentWrapper>
-      <FormPageHeader>
-        <PageTitle>
-          {language.pages.siteQuestionsOverview.formName.preRestorationAssessment}
-        </PageTitle>
-        <PageSubtitle>{site_name}</PageSubtitle>
-      </FormPageHeader>
+      <SiteFormHeader
+        title={language.pages.siteQuestionsOverview.formName.preRestorationAssessment}
+      />
       <QuestionNav
         isFormSaving={false}
         isFormSaveError={false}

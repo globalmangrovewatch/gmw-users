@@ -273,6 +273,7 @@ function ProjectAreaMap({
           style={{ width: '100%', height: isFullscreen ? '100vh' : height }}
           initialViewState={{ longitude: 0, latitude: 0, zoom: 0.5 }}
           mapStyle={MAP_STYLE}
+          projection='mercator'
           onLoad={onMapLoad}>
           {labelLayerId ? (
             <Source id='satellite' type='raster' url='mapbox://mapbox.satellite' tileSize={256}>

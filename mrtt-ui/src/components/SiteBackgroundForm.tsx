@@ -6,25 +6,24 @@ import { useFieldArray, useFormContext, useWatch, type FieldPath } from 'react-h
 import CheckboxGroupWithLabelAndController from '@/components/CheckboxGroupWithLabelAndController'
 import {
   FormLayout,
-  FormPageHeader,
   FormQuestionDiv,
   StickyFormLabel,
   stickyFormLabelClassName
 } from '@/components/form/layout'
+import { SiteFormHeader } from '@/components/form/SiteFormHeader'
 import { FormInput, FormSelect } from '@/components/form/FormInput'
 import FormValidationMessageIfErrors from '@/components/FormValidationMessageIfErrors'
 import QuestionNav from '@/components/QuestionNav'
 import RequiredIndicator from '@/components/RequiredIndicator'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ContentWrapper } from '@/components/ui/layout'
-import { ErrorText, PageSubtitle, PageTitle } from '@/components/ui/typography'
+import { ErrorText } from '@/components/ui/typography'
 import { siteBackground as questions } from '@/data/questions'
 import type { RegistrationFormValues } from '@/forms/schemas'
 import language from '@/language'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
 import { makeValidClassName } from '@/library/strings/makeValidClassName'
-import useSiteInfo from '@/library/useSiteInfo'
 
 type SelectQuestion =
   | 'managementStatus'
@@ -35,7 +34,6 @@ type SelectQuestion =
 function SiteBackgroundForm() {
   const form = useFormContext<RegistrationFormValues>()
   const errors = form.formState.errors
-  const { site_name } = useSiteInfo()
   const { siteId } = useParams<{ siteId: string }>()
 
   useInitializeQuestionMappedForm({ siteId, key: 'siteBackground', form })
@@ -68,10 +66,7 @@ function SiteBackgroundForm() {
 
   return (
     <ContentWrapper>
-      <FormPageHeader>
-        <PageTitle>{language.pages.siteQuestionsOverview.formName.siteBackground}</PageTitle>
-        <PageSubtitle>{site_name}</PageSubtitle>
-      </FormPageHeader>
+      <SiteFormHeader title={language.pages.siteQuestionsOverview.formName.siteBackground} />
       <QuestionNav isFormSaving={false} isFormSaveError={false} currentSection='site-background' />
       <FormValidationMessageIfErrors formErrors={errors} />
 
