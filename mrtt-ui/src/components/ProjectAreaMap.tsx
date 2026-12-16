@@ -7,7 +7,14 @@ import type MapboxDraw from '@mapbox/mapbox-gl-draw'
 import turfBbox from '@turf/bbox'
 import type { BBox, Feature, FeatureCollection, Geometry, MultiPolygon, Polygon } from 'geojson'
 import { LngLat } from 'mapbox-gl'
-import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps
+} from 'react'
 import { useDropzone, type Accept, type FileRejection } from 'react-dropzone'
 import { LuUpload, LuX } from 'react-icons/lu'
 import Map, { Layer, ScaleControl, Source, type MapRef } from 'react-map-gl/mapbox'
@@ -31,6 +38,12 @@ const DEFAULT_BASEMAP: Basemap = 'satellite'
 const EDIT_MODES = ['draw_polygon', 'direct_select']
 
 // Matches the design's scale bar: white text on translucent black.
+// Fullscreen can also end from Escape or the browser's own UI, so it is read from the document.
+const subscribeToFullscreen = (onChange: () => void) => {
+  document.addEventListener('fullscreenchange', onChange)
+  return () => document.removeEventListener('fullscreenchange', onChange)
+}
+
 const scaleStyle = {
   background: 'rgb(0 0 0 / 0.3)',
   borderColor: '#fff',
@@ -93,7 +106,6 @@ function ProjectAreaMap({
   const [error, setError] = useState<string>()
   const containerRef = useRef<HTMLDivElement>(null)
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
-  const [isFullscreen, setIsFullscreen] = useState(false)
   const [basemap, setBasemap] = useState<Basemap>(DEFAULT_BASEMAP)
   // The first label layer of the style; satellite imagery goes under it so names stay readable.
   const [labelLayerId, setLabelLayerId] = useState<string>()
@@ -101,12 +113,11 @@ function ProjectAreaMap({
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const hasArea = siteAreaFeatureCollection.features.length > 0
 
-  useEffect(() => {
-    const onFullscreenChange = () =>
-      setIsFullscreen(!!containerRef.current && document.fullscreenElement === containerRef.current)
-    document.addEventListener('fullscreenchange', onFullscreenChange)
-    return () => document.removeEventListener('fullscreenchange', onFullscreenChange)
-  }, [])
+  const isFullscreen = useSyncExternalStore(
+    subscribeToFullscreen,
+    () => !!containerRef.current && document.fullscreenElement === containerRef.current,
+    () => false
+  )
 
   useEffect(() => {
     const map = mapRef.current
