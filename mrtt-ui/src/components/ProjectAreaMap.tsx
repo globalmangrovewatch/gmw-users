@@ -35,7 +35,6 @@ const MAPBOX_TOKEN = env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN
 // labels. Swapping the whole style instead would wipe the draw layers and the polygon with them.
 const MAP_STYLE = 'mapbox://styles/mapbox/light-v11'
 const DEFAULT_BASEMAP: Basemap = 'satellite'
-const EDIT_MODES = ['draw_polygon', 'direct_select']
 
 // Matches the design's scale bar: white text on translucent black.
 // Fullscreen can also end from Escape or the browser's own UI, so it is read from the document.
@@ -197,18 +196,22 @@ function ProjectAreaMap({
     if (drawControlRef.current) setSiteAreaFeatureCollection(drawControlRef.current.getAll())
   }, [setSiteAreaFeatureCollection])
 
-  // Draw when there is no area yet; otherwise edit the selected polygon, or the first one.
+  // Starts a new polygon; it is added to the site area next to the ones already drawn.
+  const onDraw = () => {
+    const draw = drawControlRef.current
+    if (!draw) return
+    draw.changeMode('draw_polygon')
+    setDrawMode('draw_polygon')
+  }
+
+  // Edits the selected polygon, or the first one.
   const onEdit = () => {
     const draw = drawControlRef.current
     if (!draw) return
     const featureId = selectedIds[0] ?? draw.getAll().features[0]?.id
-    if (featureId === undefined) {
-      draw.changeMode('draw_polygon')
-      setDrawMode('draw_polygon')
-    } else {
-      draw.changeMode('direct_select', { featureId: String(featureId) })
-      setDrawMode('direct_select')
-    }
+    if (featureId === undefined) return
+    draw.changeMode('direct_select', { featureId: String(featureId) })
+    setDrawMode('direct_select')
   }
 
   // Deletes the selected polygons, or the whole area when none is selected, then starts drawing.
@@ -303,7 +306,9 @@ function ProjectAreaMap({
         </Map>
         <DrawControls
           hasArea={hasArea}
-          isEditing={EDIT_MODES.includes(drawMode)}
+          isDrawing={drawMode === 'draw_polygon'}
+          isEditing={drawMode === 'direct_select'}
+          onDraw={onDraw}
           onEdit={onEdit}
           onDelete={onDelete}
         />

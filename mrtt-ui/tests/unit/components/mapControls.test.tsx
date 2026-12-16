@@ -7,31 +7,51 @@ import language from '@/language'
 const controls = language.projectAreaMap.controls
 
 describe('DrawControls', () => {
-  it('offers drawing and disables delete while there is no site area', () => {
-    render(
-      <DrawControls
-        hasArea={false}
-        isEditing={false}
-        onEdit={vi.fn<() => void>()}
-        onDelete={vi.fn<() => void>()}
-      />
-    )
-    expect(screen.getByRole('button', { name: controls.drawArea })).toBeInTheDocument()
+  const renderControls = (overrides: Partial<Parameters<typeof DrawControls>[0]> = {}) => {
+    const props = {
+      hasArea: false,
+      isDrawing: false,
+      isEditing: false,
+      onDraw: vi.fn<() => void>(),
+      onEdit: vi.fn<() => void>(),
+      onDelete: vi.fn<() => void>(),
+      ...overrides
+    }
+    render(<DrawControls {...props} />)
+    return props
+  }
+
+  it('offers drawing and disables edit and delete while there is no site area', async () => {
+    const user = userEvent.setup()
+    const props = renderControls()
+
+    await user.click(screen.getByRole('button', { name: controls.drawPolygon }))
+    expect(props.onDraw).toHaveBeenCalledOnce()
+    expect(screen.getByRole('button', { name: controls.editArea })).toBeDisabled()
     expect(screen.getByRole('button', { name: controls.deleteArea })).toBeDisabled()
+  })
+
+  it('draws a new polygon next to an existing site area', async () => {
+    const user = userEvent.setup()
+    const props = renderControls({ hasArea: true, isDrawing: true })
+
+    const draw = screen.getByRole('button', { name: controls.drawPolygon })
+    expect(draw).toHaveAttribute('aria-pressed', 'true')
+    await user.click(draw)
+    expect(props.onDraw).toHaveBeenCalledOnce()
+    expect(props.onEdit).not.toHaveBeenCalled()
   })
 
   it('edits and deletes an existing site area', async () => {
     const user = userEvent.setup()
-    const onEdit = vi.fn<() => void>()
-    const onDelete = vi.fn<() => void>()
-    render(<DrawControls hasArea isEditing onEdit={onEdit} onDelete={onDelete} />)
+    const props = renderControls({ hasArea: true, isEditing: true })
 
     const edit = screen.getByRole('button', { name: controls.editArea })
     expect(edit).toHaveAttribute('aria-pressed', 'true')
     await user.click(edit)
     await user.click(screen.getByRole('button', { name: controls.deleteArea }))
-    expect(onEdit).toHaveBeenCalledOnce()
-    expect(onDelete).toHaveBeenCalledOnce()
+    expect(props.onEdit).toHaveBeenCalledOnce()
+    expect(props.onDelete).toHaveBeenCalledOnce()
   })
 })
 
