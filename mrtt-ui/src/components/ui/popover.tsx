@@ -13,7 +13,10 @@ type PopoverContentProps = ComponentProps<typeof PopoverPrimitive.Popup> &
   Pick<
     ComponentProps<typeof PopoverPrimitive.Positioner>,
     'align' | 'alignOffset' | 'side' | 'sideOffset' | 'anchor'
-  >
+  > &
+  // Where the popup is mounted; defaults to <body>. Needed inside a fullscreen element, which
+  // hides everything outside it.
+  Pick<ComponentProps<typeof PopoverPrimitive.Portal>, 'container'>
 
 function PopoverContent({
   className,
@@ -22,10 +25,11 @@ function PopoverContent({
   side = 'bottom',
   sideOffset = 4,
   anchor,
+  container,
   ...props
 }: PopoverContentProps) {
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal container={container}>
       <PopoverPrimitive.Positioner
         className='z-50'
         align={align}

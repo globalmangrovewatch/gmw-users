@@ -5,26 +5,20 @@ import { useFormContext, useWatch } from 'react-hook-form'
 
 import CheckboxGroupWithLabelAndController from '@/components/CheckboxGroupWithLabelAndController'
 import { FormInput, FormSelect } from '@/components/form/FormInput'
-import {
-  FormLayout,
-  FormPageHeader,
-  FormQuestionDiv,
-  stickyFormLabelClassName
-} from '@/components/form/layout'
+import { FormLayout, FormQuestionDiv, stickyFormLabelClassName } from '@/components/form/layout'
+import { SiteFormHeader } from '@/components/form/SiteFormHeader'
 import FormValidationMessageIfErrors from '@/components/FormValidationMessageIfErrors'
 import LoadingIndicator from '@/components/LoadingIndicator'
 import DeleteMonitoringForm from '@/components/MonitoringForm/DeleteMonitoringForm'
 import MonitoringDateField from '@/components/MonitoringForm/MonitoringDateField'
 import QuestionNav from '@/components/QuestionNav'
 import { ContentWrapper } from '@/components/ui/layout'
-import { PageSubtitle, PageTitle } from '@/components/ui/typography'
 import { managementStatusAndEffectiveness as questions } from '@/data/questions'
 import type { RegistrationFormValues } from '@/forms/schemas'
 import language from '@/language'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import { useInitializeQuestionMappedFormMonitors } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
 import useMonitoringFormId from '@/library/useMonitoringFormId'
-import useSiteInfo from '@/library/useSiteInfo'
 
 type SelectQuestion =
   | 'stakeholderInfluence'
@@ -66,7 +60,6 @@ function ManagementStatusAndEffectivenessForm() {
   const form = useFormContext<RegistrationFormValues>()
   const { control } = form
   const errors = form.formState.errors
-  const { site_name } = useSiteInfo()
   const { siteId } = useParams<{ siteId: string }>()
   const monitoringFormId = useMonitoringFormId()
 
@@ -85,12 +78,9 @@ function ManagementStatusAndEffectivenessForm() {
 
   return (
     <ContentWrapper>
-      <FormPageHeader>
-        <PageTitle>
-          {language.pages.siteQuestionsOverview.formName.managementStatusAndEffectiveness}
-        </PageTitle>
-        <PageSubtitle>{site_name}</PageSubtitle>
-      </FormPageHeader>
+      <SiteFormHeader
+        title={language.pages.siteQuestionsOverview.formName.managementStatusAndEffectiveness}
+      />
       <QuestionNav
         isFormSaving={false}
         isFormSaveError={false}

@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
+import { isTrainingMode } from '@/lib/trainingMode'
 import type { Id, MonitoringForm, RegistrationAnswer, Site } from '@/types/api'
 
 type SiteId = Id | string
@@ -24,7 +25,13 @@ export const siteQueries = {
   list: () =>
     queryOptions({
       queryKey: siteKeys.all,
-      queryFn: ({ signal }) => api.get<Site[]>('/sites', { signal })
+      queryFn: async ({ signal }) => {
+        const sites = await api.get<Site[]>('/sites', { signal })
+        // Training mode shows only training sites, and the live MRTT only real ones. The cache is
+        // cleared when the mode changes (see `setTrainingMode`), so the key needs no mode.
+        const training = isTrainingMode()
+        return sites.filter((site) => Boolean(site.training) === training)
+      }
     }),
   detail: (siteId: SiteId) =>
     queryOptions({
@@ -69,10 +76,12 @@ const useInvalidateSites = () => {
     ])
 }
 
+// `training` tells the API whether the site was created in the training environment.
 export function useCreateSite() {
   const invalidateSites = useInvalidateSites()
   return useMutation({
-    mutationFn: (site: SiteInput) => api.post<Site>('/sites', site),
+    mutationFn: (site: SiteInput) =>
+      api.post<Site>('/sites', { ...site, training: isTrainingMode() }),
     onSuccess: () => invalidateSites()
   })
 }

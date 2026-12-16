@@ -7,17 +7,20 @@ import type MapboxDraw from '@mapbox/mapbox-gl-draw'
 import turfBbox from '@turf/bbox'
 import type { BBox, Feature, FeatureCollection, Geometry, MultiPolygon, Polygon } from 'geojson'
 import { LngLat } from 'mapbox-gl'
-import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps
+} from 'react'
 import { useDropzone, type Accept, type FileRejection } from 'react-dropzone'
 import { LuUpload, LuX } from 'react-icons/lu'
-import Map, {
-  FullscreenControl,
-  GeolocateControl,
-  NavigationControl,
-  ScaleControl,
-  type MapRef
-} from 'react-map-gl/mapbox'
+import Map, { Layer, ScaleControl, Source, type MapRef } from 'react-map-gl/mapbox'
 
+import drawStyles from '@/components/map/drawStyles'
+import { DrawControls, ViewControls, type Basemap } from '@/components/map/MapControls'
 import MapDrawControl from '@/components/MapDrawControl'
 import MapDrawInfo from '@/components/MapDrawInfo'
 import emptyFeatureCollection from '@/data/emptyFeatureCollection'
@@ -27,6 +30,27 @@ import { env } from '@/lib/env'
 import handleFileLoadEvent from '@/library/handleFileLoadEvent'
 
 const MAPBOX_TOKEN = env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN
+
+// One light style for every basemap: satellite imagery is a raster layer shown under its roads and
+// labels. Swapping the whole style instead would wipe the draw layers and the polygon with them.
+const MAP_STYLE = 'mapbox://styles/mapbox/light-v11'
+const DEFAULT_BASEMAP: Basemap = 'satellite'
+
+// Matches the design's scale bar: white text on translucent black.
+// Fullscreen can also end from Escape or the browser's own UI, so it is read from the document.
+const subscribeToFullscreen = (onChange: () => void) => {
+  document.addEventListener('fullscreenchange', onChange)
+  return () => document.removeEventListener('fullscreenchange', onChange)
+}
+
+const scaleStyle = {
+  background: 'rgb(0 0 0 / 0.3)',
+  borderColor: '#fff',
+  color: '#fff',
+  fontSize: 14,
+  lineHeight: '20px',
+  padding: '0 4px'
+}
 
 // GeoJSON, KML and zipped shapefiles. Browsers often report no or a generic type for these,
 // so the extensions are listed too.
@@ -79,6 +103,20 @@ function ProjectAreaMap({
   const [uploadLineCount, setUploadLineCount] = useState(0)
   const [uploadPointCount, setUploadPointCount] = useState(0)
   const [error, setError] = useState<string>()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [container, setContainer] = useState<HTMLDivElement | null>(null)
+  const [basemap, setBasemap] = useState<Basemap>(DEFAULT_BASEMAP)
+  // The first label layer of the style; satellite imagery goes under it so names stay readable.
+  const [labelLayerId, setLabelLayerId] = useState<string>()
+  const [drawMode, setDrawMode] = useState<string>('draw_polygon')
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const hasArea = siteAreaFeatureCollection.features.length > 0
+
+  const isFullscreen = useSyncExternalStore(
+    subscribeToFullscreen,
+    () => !!containerRef.current && document.fullscreenElement === containerRef.current,
+    () => false
+  )
 
   useEffect(() => {
     const map = mapRef.current
@@ -100,6 +138,8 @@ function ProjectAreaMap({
   }, [extent])
 
   const onMapLoad = () => {
+    const layers = mapRef.current?.getStyle()?.layers ?? []
+    setLabelLayerId(layers.find((layer) => layer.type === 'symbol')?.id)
     if (siteAreaFeatureCollection.features.length && drawControlRef.current) {
       // Saved site areas only hold drawn polygons, so every feature has a geometry.
       const saved = siteAreaFeatureCollection as FeatureCollection
@@ -156,6 +196,48 @@ function ProjectAreaMap({
     if (drawControlRef.current) setSiteAreaFeatureCollection(drawControlRef.current.getAll())
   }, [setSiteAreaFeatureCollection])
 
+  // Starts a new polygon; it is added to the site area next to the ones already drawn.
+  const onDraw = () => {
+    const draw = drawControlRef.current
+    if (!draw) return
+    draw.changeMode('draw_polygon')
+    setDrawMode('draw_polygon')
+  }
+
+  // Edits the selected polygon, or the first one.
+  const onEdit = () => {
+    const draw = drawControlRef.current
+    if (!draw) return
+    const featureId = selectedIds[0] ?? draw.getAll().features[0]?.id
+    if (featureId === undefined) return
+    draw.changeMode('direct_select', { featureId: String(featureId) })
+    setDrawMode('direct_select')
+  }
+
+  // Deletes the selected polygons, or the whole area when none is selected, then starts drawing.
+  // draw.delete fires no draw.delete event, so the form is synced here.
+  const onDelete = () => {
+    const draw = drawControlRef.current
+    if (!draw) return
+    if (selectedIds.length) draw.delete(selectedIds)
+    else draw.deleteAll()
+    setSelectedIds([])
+    syncFromDraw()
+    draw.changeMode('draw_polygon')
+    setDrawMode('draw_polygon')
+  }
+
+  const onToggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void containerRef.current?.requestFullscreen()
+  }
+
+  const onLocate = () => {
+    navigator.geolocation?.getCurrentPosition(({ coords }) => {
+      mapRef.current?.flyTo({ center: [coords.longitude, coords.latitude], zoom: 12 })
+    })
+  }
+
   return (
     <div className={cn('flex flex-col gap-2.5', className)} {...props}>
       <p className='text-sm'>{language.projectAreaMap.siteAreaInstructions}</p>
@@ -182,28 +264,65 @@ function ProjectAreaMap({
           </button>
         </div>
       ) : null}
-      <Map
-        ref={mapRef}
-        mapboxAccessToken={MAPBOX_TOKEN}
-        style={{ width: '100%', height }}
-        initialViewState={{ longitude: 0, latitude: 0, zoom: 0.5 }}
-        mapStyle='mapbox://styles/mapbox/satellite-streets-v11'
-        onLoad={onMapLoad}>
-        <MapDrawControl
-          drawRef={drawControlRef}
-          position='top-left'
-          displayControlsDefault={false}
-          controls={{ polygon: true, trash: true }}
-          defaultMode='draw_polygon'
-          onCreate={syncFromDraw}
-          onUpdate={syncFromDraw}
-          onDelete={syncFromDraw}
+      <div
+        ref={(element) => {
+          containerRef.current = element
+          setContainer(element)
+        }}
+        className='relative bg-white'>
+        <Map
+          ref={mapRef}
+          mapboxAccessToken={MAPBOX_TOKEN}
+          style={{ width: '100%', height: isFullscreen ? '100vh' : height }}
+          initialViewState={{ longitude: 0, latitude: 0, zoom: 0.5 }}
+          mapStyle={MAP_STYLE}
+          projection='mercator'
+          onLoad={onMapLoad}>
+          {labelLayerId ? (
+            <Source id='satellite' type='raster' url='mapbox://mapbox.satellite' tileSize={256}>
+              <Layer
+                id='satellite'
+                type='raster'
+                beforeId={labelLayerId}
+                layout={{ visibility: basemap === 'satellite' ? 'visible' : 'none' }}
+              />
+            </Source>
+          ) : null}
+          <MapDrawControl
+            drawRef={drawControlRef}
+            displayControlsDefault={false}
+            controls={{}}
+            styles={drawStyles}
+            defaultMode='draw_polygon'
+            onCreate={syncFromDraw}
+            onUpdate={syncFromDraw}
+            onDelete={syncFromDraw}
+            onModeChange={({ mode }) => setDrawMode(mode)}
+            onSelectionChange={({ features }) =>
+              setSelectedIds(features.flatMap(({ id }) => (id === undefined ? [] : [String(id)])))
+            }
+          />
+          <ScaleControl position='bottom-left' style={scaleStyle} />
+        </Map>
+        <DrawControls
+          hasArea={hasArea}
+          isDrawing={drawMode === 'draw_polygon'}
+          isEditing={drawMode === 'direct_select'}
+          onDraw={onDraw}
+          onEdit={onEdit}
+          onDelete={onDelete}
         />
-        <GeolocateControl position='top-right' />
-        <FullscreenControl position='top-right' />
-        <NavigationControl position='top-right' />
-        <ScaleControl />
-      </Map>
+        <ViewControls
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={onToggleFullscreen}
+          onLocate={onLocate}
+          onZoomIn={() => mapRef.current?.zoomIn()}
+          onZoomOut={() => mapRef.current?.zoomOut()}
+          basemap={basemap}
+          onBasemapChange={setBasemap}
+          menuContainer={container}
+        />
+      </div>
       <MapDrawInfo
         polygons={siteAreaFeatureCollection.features.filter(isPolygon)}
         lineCount={uploadLineCount}

@@ -96,6 +96,20 @@ describe('section forms', () => {
   })
 
   describe('ProjectDetailsForm', () => {
+    it('shows the section title with the site name and id', async () => {
+      renderSection(<ProjectDetailsForm />)
+
+      expect(
+        screen.getByRole('heading', {
+          level: 1,
+          name: language.pages.siteQuestionsOverview.formName.siteDetails
+        })
+      ).toBeInTheDocument()
+      expect(
+        await screen.findByRole('heading', { level: 2, name: 'Test site - 42' })
+      ).toBeInTheDocument()
+    })
+
     it('asks for an end date only once "Yes" is picked, and stores a boolean', async () => {
       const user = userEvent.setup()
       renderSection(<ProjectDetailsForm />, { hasProjectEndDate: false })

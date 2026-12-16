@@ -10,11 +10,11 @@ import CheckboxWithLabel from '@/components/form/CheckboxWithLabel'
 import { FormInput, FormSelect } from '@/components/form/FormInput'
 import {
   FormLayout,
-  FormPageHeader,
   FormQuestionDiv,
   StickyFormLabel,
   stickyFormLabelClassName
 } from '@/components/form/layout'
+import { SiteFormHeader } from '@/components/form/SiteFormHeader'
 import FormValidationMessageIfErrors from '@/components/FormValidationMessageIfErrors'
 import LoadingIndicator from '@/components/LoadingIndicator'
 import QuestionNav from '@/components/QuestionNav'
@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button'
 import { MultiCombobox } from '@/components/ui/combobox'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { ContentWrapper } from '@/components/ui/layout'
-import { ErrorText, PageSubtitle, PageTitle } from '@/components/ui/typography'
+import { ErrorText } from '@/components/ui/typography'
 import { siteInterventions as questions } from '@/data/questions'
 import { propaguleOptions, seedlingOptions } from '@/data/siteInterventionOptions'
 import type { RegistrationFormValues } from '@/forms/schemas'
@@ -30,7 +30,6 @@ import language from '@/language'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import organizeMangroveSpeciesList from '@/library/organizeMangroveSpeciesList'
 import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
-import useSiteInfo from '@/library/useSiteInfo'
 
 import AddMangroveAssociatedSpeciesRow from './AddMangroveAssociatedSpeciesRow'
 import MangroveAssociatedSpeciesRow from './MangroveAssociatedSpeciesRow'
@@ -113,7 +112,6 @@ function SiteInterventionsForm() {
   const form = useFormContext<RegistrationFormValues>()
   const { control } = form
   const errors = form.formState.errors
-  const { site_name } = useSiteInfo()
   const { siteId } = useParams<{ siteId: string }>()
   const [showAddAssociatedSpeciesRow, setShowAddAssociatedSpeciesRow] = useState(false)
 
@@ -201,10 +199,7 @@ function SiteInterventionsForm() {
 
   return (
     <ContentWrapper>
-      <FormPageHeader>
-        <PageTitle>{language.pages.siteQuestionsOverview.formName.siteInterventions}</PageTitle>
-        <PageSubtitle>{site_name}</PageSubtitle>
-      </FormPageHeader>
+      <SiteFormHeader title={language.pages.siteQuestionsOverview.formName.siteInterventions} />
       <QuestionNav
         isFormSaving={false}
         isFormSaveError={false}
