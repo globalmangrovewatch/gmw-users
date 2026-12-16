@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 
 import LanguagePicker from '@/components/language-selector'
+import Play from '@/components/svgs/Play'
 import TrainingEnvironmentDialog from '@/components/TrainingEnvironmentDialog'
 import { Switch } from '@/components/ui/switch'
 import language from '@/language'
@@ -33,11 +34,7 @@ function SidebarSettings() {
       ) : null}
       <LanguagePicker
         className={`${labelClassName} h-auto min-w-0 rounded-none border-0 bg-transparent pr-2 pl-4 hover:border-0 focus:shadow-none data-popup-open:shadow-none`}
-        icon={
-          <span className='flex size-7.5 items-center justify-center rounded-full border-2 border-brand-800/20'>
-            <img src='/images/icon-play.svg' alt='' width={12} height={12} />
-          </span>
-        }
+        icon={<Play className='shrink-0' />}
       />
       {isTrainingAvailable() ? (
         <TrainingEnvironmentDialog isOpen={isDialogOpen} setIsOpen={setIsDialogOpen} />

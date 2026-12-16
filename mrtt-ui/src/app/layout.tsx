@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 
 import { env } from '@/lib/env'
 import Providers from './providers'
+import TransifexLiveInit from './TransifexLiveInit'
 
 export const metadata: Metadata = {
   title: 'Global Mangrove Watch',
@@ -39,14 +40,16 @@ const transifexSettings = {
   api_key: env.NEXT_PUBLIC_TRANSIFEX_API_KEY,
   detectlang: true,
   autocollect: true,
-  manual_init: false,
-  dynamic: true
+  // Started by TransifexLiveInit once React has hydrated.
+  manual_init: true,
+  dynamic: true,
+  translate_urls: false
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    // Transifex Live (and browser translators) rewrite <html> attributes such as `lang` before
-    // React hydrates. This only silences attribute mismatches on <html> itself, not its children.
+    // Transifex Live sets `lang` and browser translators rewrite <html> attributes too.
+    // This only silences attribute mismatches on <html> itself, not its children.
     <html
       lang='en'
       className={`${openSans.variable} ${sourceCodePro.variable}`}
@@ -58,6 +61,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               {`window.liveSettings = ${JSON.stringify(transifexSettings)}`}
             </Script>
             <Script src='https://cdn.transifex.com/live.js' strategy='afterInteractive' />
+            <TransifexLiveInit />
           </>
         )}
         <Providers>{children}</Providers>
