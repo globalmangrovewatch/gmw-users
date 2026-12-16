@@ -8,8 +8,18 @@ import language from '@/language'
 import { api } from '@/lib/api'
 import { env } from '@/lib/env'
 import { getQueryClient } from '@/lib/queryClient'
-import { TRAINING_API_URL, isTrainingMode, setTrainingMode } from '@/lib/trainingMode'
+import { isTrainingMode, setTrainingMode } from '@/lib/trainingMode'
 import { useCreateSite } from '@/queries/sites'
+
+// `env` is parsed once at import; make it writable so a test can drop the training API URL.
+vi.mock('@/lib/env', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/env')>()
+  return { env: { ...actual.env } }
+})
+const TRAINING_API_URL = env.NEXT_PUBLIC_TRAINING_API_URL
+const setTrainingApiUrl = (url: string | undefined) => {
+  ;(env as { NEXT_PUBLIC_TRAINING_API_URL?: string }).NEXT_PUBLIC_TRAINING_API_URL = url
+}
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -21,6 +31,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  setTrainingApiUrl(TRAINING_API_URL)
   vi.unstubAllGlobals()
 })
 
@@ -39,6 +50,14 @@ describe('training mode', () => {
     setTrainingMode(true)
     expect(window.localStorage.getItem('mrtt-training-mode')).toBe('true')
     expect(getQueryClient().getQueryData(['sites'])).toBeUndefined()
+  })
+
+  it('stays off and keeps the real API when no training API is configured', async () => {
+    setTrainingApiUrl(undefined)
+    setTrainingMode(true)
+    expect(isTrainingMode()).toBe(false)
+    await api.get('/sites')
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toBe(`${env.NEXT_PUBLIC_API_URL}/sites`)
   })
 })
 
@@ -92,6 +111,12 @@ describe('TrainingEnvironmentFrame', () => {
 
 describe('SidebarSettings', () => {
   const dialog = language.trainingEnvironment.dialog
+
+  it('hides the training switch when no training API is configured', () => {
+    setTrainingApiUrl(undefined)
+    render(<SidebarSettings />)
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+  })
 
   it('opens the training dialog from the switch and only changes mode from its button', async () => {
     const user = userEvent.setup()
