@@ -19,6 +19,8 @@ export type Site = {
   landscape_name?: string
   section_last_updated?: string | null
   section_data_visibility?: SectionDataVisibility
+  /** Created in the training environment. Missing on sites created before the flag existed. */
+  training?: boolean
 }
 
 /** A country from /countries. `location_id` is what organizations store. */
