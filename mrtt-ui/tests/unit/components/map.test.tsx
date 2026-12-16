@@ -4,7 +4,7 @@ import type { Feature, Polygon } from 'geojson'
 
 import MapDrawInfo from '@/components/MapDrawInfo'
 
-// About 0.11 km × 0.11 km at the equator.
+// About 111 m × 111 m at the equator: roughly 1.24 hectares.
 const smallSquare: Feature<Polygon> = {
   type: 'Feature',
   properties: {},
@@ -23,13 +23,28 @@ const smallSquare: Feature<Polygon> = {
 }
 
 describe('MapDrawInfo', () => {
-  it('shows the site area in km² rounded to two decimals', () => {
-    const expected = Math.round((area(smallSquare) / 1_000_000) * 100) / 100
-    expect(expected).toBeGreaterThan(0)
-    expect(expected).toBeLessThan(1)
+  it('shows the site area in hectares rounded to two decimals', () => {
+    const hectares = area(smallSquare) / 10_000
+    expect(hectares).toBeCloseTo(1.24, 2)
 
     render(<MapDrawInfo polygons={[smallSquare]} lineCount={0} pointCount={0} />)
-    expect(screen.getByText(`Site Area: ${expected} km²`)).toBeInTheDocument()
+    expect(
+      screen.getByText(`Site Area: ${Math.round(hectares * 100) / 100} ha`)
+    ).toBeInTheDocument()
+  })
+
+  it('adds up every polygon and separates thousands', () => {
+    // 1,000 copies of the square: about 1,236 hectares.
+    const polygons = Array.from({ length: 1000 }, () => smallSquare)
+    const hectares = (area(smallSquare) * 1000) / 10_000
+
+    render(<MapDrawInfo polygons={polygons} lineCount={0} pointCount={0} />)
+    expect(
+      screen.getByText(
+        `Site Area: ${hectares.toLocaleString('en-US', { maximumFractionDigits: 2 })} ha`
+      )
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/km²/)).not.toBeInTheDocument()
   })
 
   it('reports dropped lines and points and the upload error', () => {
