@@ -9,7 +9,7 @@ import { api } from '@/lib/api'
 import { env } from '@/lib/env'
 import { getQueryClient } from '@/lib/queryClient'
 import { isTrainingMode, setTrainingMode } from '@/lib/trainingMode'
-import { useCreateSite } from '@/queries/sites'
+import { siteQueries, useCreateSite } from '@/queries/sites'
 
 // `env` is parsed once at import; make it writable so a test can drop the training API URL.
 vi.mock('@/lib/env', async (importOriginal) => {
@@ -58,6 +58,27 @@ describe('training mode', () => {
     expect(isTrainingMode()).toBe(false)
     await api.get('/sites')
     expect(fetchMock.mock.calls.at(-1)?.[0]).toBe(`${env.NEXT_PUBLIC_API_URL}/sites`)
+  })
+})
+
+describe('site list', () => {
+  const sites = [
+    { id: 1, site_name: 'Real bay', training: false },
+    { id: 2, site_name: 'Old real bay' },
+    { id: 3, site_name: 'Practice bay', training: true }
+  ]
+  const listSites = () => {
+    fetchMock.mockResolvedValue(Response.json(sites))
+    return getQueryClient().fetchQuery(siteQueries.list())
+  }
+
+  it('shows only real sites outside training mode', async () => {
+    expect((await listSites()).map((site) => site.id)).toEqual([1, 2])
+  })
+
+  it('shows only training sites in training mode', async () => {
+    setTrainingMode(true)
+    expect((await listSites()).map((site) => site.id)).toEqual([3])
   })
 })
 

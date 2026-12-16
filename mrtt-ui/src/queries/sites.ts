@@ -25,7 +25,13 @@ export const siteQueries = {
   list: () =>
     queryOptions({
       queryKey: siteKeys.all,
-      queryFn: ({ signal }) => api.get<Site[]>('/sites', { signal })
+      queryFn: async ({ signal }) => {
+        const sites = await api.get<Site[]>('/sites', { signal })
+        // Training mode shows only training sites, and the live MRTT only real ones. The cache is
+        // cleared when the mode changes (see `setTrainingMode`), so the key needs no mode.
+        const training = isTrainingMode()
+        return sites.filter((site) => Boolean(site.training) === training)
+      }
     }),
   detail: (siteId: SiteId) =>
     queryOptions({
