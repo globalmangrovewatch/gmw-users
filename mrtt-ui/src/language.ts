@@ -267,11 +267,17 @@ const projectAreaMap = {
     exitFullscreen: 'Exit full screen',
     basemap: 'Basemap',
     zoomIn: 'Zoom in',
-    zoomOut: 'Zoom out'
+    zoomOut: 'Zoom out',
+    planetMonth: 'Month',
+    planetUnavailable: 'Planet imagery could not be loaded.',
+    layers: 'Layers',
+    mangroveExtent: 'Mangrove extent (10m)'
   },
   basemaps: {
     satellite: 'Satellite',
-    light: 'Light'
+    light: 'Light',
+    'planet-visual': 'Planet monthly (visual)',
+    'planet-analytic': 'Planet monthly (analytic)'
   },
   siteAreaInstructions:
     'Draw the site area on the map or upload from file. Uploaded geometry can be edited. Only polygon geometry from uploaded files will be included. Lines and points will be ignored. ',

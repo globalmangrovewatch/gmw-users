@@ -4,6 +4,7 @@ import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css'
 import 'mapbox-gl/dist/mapbox-gl.css'
 
 import type MapboxDraw from '@mapbox/mapbox-gl-draw'
+import { useQuery } from '@tanstack/react-query'
 import turfBbox from '@turf/bbox'
 import type { BBox, Feature, FeatureCollection, Geometry, MultiPolygon, Polygon } from 'geojson'
 import { LngLat } from 'mapbox-gl'
@@ -19,6 +20,7 @@ import { useDropzone, type Accept, type FileRejection } from 'react-dropzone'
 import { LuUpload, LuX } from 'react-icons/lu'
 import Map, { Layer, ScaleControl, Source, type MapRef } from 'react-map-gl/mapbox'
 
+import { gmwTokenTransform, MangroveExtentLayer, PlanetLayer } from '@/components/map/BasemapLayers'
 import drawStyles from '@/components/map/drawStyles'
 import { DrawControls, ViewControls, type Basemap } from '@/components/map/MapControls'
 import MapDrawControl from '@/components/MapDrawControl'
@@ -28,8 +30,13 @@ import language from '@/language'
 import { cn } from '@/lib/cn'
 import { env } from '@/lib/env'
 import handleFileLoadEvent from '@/library/handleFileLoadEvent'
+import { isPlanetBasemap } from '@/lib/planet'
+import { planetQueries } from '@/queries/planet'
 
 const MAPBOX_TOKEN = env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN
+const GMW_MAPBOX_TOKEN = env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN_GMW
+// The map reads this once, when it is created.
+const transformRequest = GMW_MAPBOX_TOKEN ? gmwTokenTransform(GMW_MAPBOX_TOKEN) : undefined
 
 // One light style for every basemap: satellite imagery is a raster layer shown under its roads and
 // labels. Swapping the whole style instead would wipe the draw layers and the polygon with them.
@@ -106,6 +113,19 @@ function ProjectAreaMap({
   const containerRef = useRef<HTMLDivElement>(null)
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const [basemap, setBasemap] = useState<Basemap>(DEFAULT_BASEMAP)
+  // The picked Planet month; until one is picked, the newest.
+  const [pickedPlanetMonth, setPickedPlanetMonth] = useState<string>()
+  const [showExtent, setShowExtent] = useState(false)
+  const planetBasemap = isPlanetBasemap(basemap) ? basemap : undefined
+  const planetMonthsQuery = useQuery({
+    ...planetQueries.months(planetBasemap ?? 'planet-visual'),
+    enabled: !!planetBasemap
+  })
+  const planetMonths = planetBasemap ? planetMonthsQuery.data : undefined
+  const planetMonth =
+    pickedPlanetMonth && planetMonths?.includes(pickedPlanetMonth)
+      ? pickedPlanetMonth
+      : planetMonths?.[0]
   // The first label layer of the style; satellite imagery goes under it so names stay readable.
   const [labelLayerId, setLabelLayerId] = useState<string>()
   const [drawMode, setDrawMode] = useState<string>('draw_polygon')
@@ -277,6 +297,7 @@ function ProjectAreaMap({
           initialViewState={{ longitude: 0, latitude: 0, zoom: 0.5 }}
           mapStyle={MAP_STYLE}
           projection='mercator'
+          transformRequest={transformRequest}
           onLoad={onMapLoad}>
           {labelLayerId ? (
             <Source id='satellite' type='raster' url='mapbox://mapbox.satellite' tileSize={256}>
@@ -287,6 +308,12 @@ function ProjectAreaMap({
                 layout={{ visibility: basemap === 'satellite' ? 'visible' : 'none' }}
               />
             </Source>
+          ) : null}
+          {labelLayerId ? (
+            <MangroveExtentLayer visible={showExtent} beforeId={labelLayerId} />
+          ) : null}
+          {labelLayerId && planetBasemap && planetMonth ? (
+            <PlanetLayer basemap={planetBasemap} month={planetMonth} />
           ) : null}
           <MapDrawControl
             drawRef={drawControlRef}
@@ -318,8 +345,17 @@ function ProjectAreaMap({
           onLocate={onLocate}
           onZoomIn={() => mapRef.current?.zoomIn()}
           onZoomOut={() => mapRef.current?.zoomOut()}
-          basemap={basemap}
-          onBasemapChange={setBasemap}
+          basemapSettings={{
+            basemap,
+            onBasemapChange: setBasemap,
+            planetMonths,
+            planetMonth,
+            onPlanetMonthChange: setPickedPlanetMonth,
+            planetError: !!planetBasemap && planetMonthsQuery.isError,
+            canShowExtent: !!GMW_MAPBOX_TOKEN,
+            showExtent,
+            onShowExtentChange: setShowExtent
+          }}
           menuContainer={container}
         />
       </div>

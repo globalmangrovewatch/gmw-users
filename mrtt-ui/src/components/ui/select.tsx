@@ -50,7 +50,8 @@ type SelectContentProps = ComponentProps<typeof SelectPrimitive.Popup> &
   Pick<
     ComponentProps<typeof SelectPrimitive.Positioner>,
     'align' | 'alignOffset' | 'side' | 'sideOffset' | 'alignItemWithTrigger'
-  >
+  > &
+  Pick<ComponentProps<typeof SelectPrimitive.Portal>, 'container'>
 
 function SelectContent({
   className,
@@ -61,10 +62,11 @@ function SelectContent({
   sideOffset = 4,
   // Open below the trigger like a dropdown, not over it (macOS-style).
   alignItemWithTrigger = false,
+  container,
   ...props
 }: SelectContentProps) {
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={container}>
       <SelectPrimitive.Positioner
         className='z-50 outline-none select-none'
         align={align}
