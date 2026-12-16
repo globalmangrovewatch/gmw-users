@@ -11,6 +11,8 @@ type MapDrawControlProps = MapboxDraw.MapboxDrawOptions & {
   onCreate?: (event: MapboxDraw.DrawCreateEvent) => void
   onUpdate?: (event: MapboxDraw.DrawUpdateEvent) => void
   onDelete?: (event: MapboxDraw.DrawDeleteEvent) => void
+  onModeChange?: (event: MapboxDraw.DrawModeChangeEvent) => void
+  onSelectionChange?: (event: MapboxDraw.DrawSelectionChangeEvent) => void
 }
 
 /** Adds Mapbox GL Draw to the surrounding react-map-gl Map. */
@@ -20,19 +22,24 @@ function MapDrawControl({
   onCreate,
   onUpdate,
   onDelete,
+  onModeChange,
+  onSelectionChange,
   ...drawOptions
 }: MapDrawControlProps) {
   // The map listeners are added once; they call the latest handlers through this ref.
-  const handlers = useRef({ onCreate, onUpdate, onDelete })
+  const handlers = useRef({ onCreate, onUpdate, onDelete, onModeChange, onSelectionChange })
   useEffect(() => {
-    handlers.current = { onCreate, onUpdate, onDelete }
-  }, [onCreate, onUpdate, onDelete])
+    handlers.current = { onCreate, onUpdate, onDelete, onModeChange, onSelectionChange }
+  }, [onCreate, onUpdate, onDelete, onModeChange, onSelectionChange])
 
   // Stable listener functions, so map.off removes exactly what map.on added.
   const [listeners] = useState(() => ({
     create: (event: MapboxDraw.DrawCreateEvent) => handlers.current.onCreate?.(event),
     update: (event: MapboxDraw.DrawUpdateEvent) => handlers.current.onUpdate?.(event),
-    delete: (event: MapboxDraw.DrawDeleteEvent) => handlers.current.onDelete?.(event)
+    delete: (event: MapboxDraw.DrawDeleteEvent) => handlers.current.onDelete?.(event),
+    modechange: (event: MapboxDraw.DrawModeChangeEvent) => handlers.current.onModeChange?.(event),
+    selectionchange: (event: MapboxDraw.DrawSelectionChangeEvent) =>
+      handlers.current.onSelectionChange?.(event)
   }))
 
   // Listeners go on in onAdd, not in the create callback: StrictMode adds, removes and re-adds the
@@ -52,11 +59,15 @@ function MapDrawControl({
       map.on('draw.create', listeners.create)
       map.on('draw.update', listeners.update)
       map.on('draw.delete', listeners.delete)
+      map.on('draw.modechange', listeners.modechange)
+      map.on('draw.selectionchange', listeners.selectionchange)
     },
     ({ map }) => {
       map.off('draw.create', listeners.create)
       map.off('draw.update', listeners.update)
       map.off('draw.delete', listeners.delete)
+      map.off('draw.modechange', listeners.modechange)
+      map.off('draw.selectionchange', listeners.selectionchange)
     },
     { position }
   ) as unknown as MapboxDraw
