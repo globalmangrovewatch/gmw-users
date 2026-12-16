@@ -116,6 +116,7 @@ function ProjectAreaMap({
   // The picked Planet month; until one is picked, the newest.
   const [pickedPlanetMonth, setPickedPlanetMonth] = useState<string>()
   const [showExtent, setShowExtent] = useState(false)
+  const { data: canUsePlanet = false } = useQuery(planetQueries.availability())
   const planetBasemap = isPlanetBasemap(basemap) ? basemap : undefined
   const planetMonthsQuery = useQuery({
     ...planetQueries.months(planetBasemap ?? 'planet-visual'),
@@ -351,6 +352,7 @@ function ProjectAreaMap({
             planetMonths,
             planetMonth,
             onPlanetMonthChange: setPickedPlanetMonth,
+            canUsePlanet,
             planetError: !!planetBasemap && planetMonthsQuery.isError,
             canShowExtent: !!GMW_MAPBOX_TOKEN,
             showExtent,

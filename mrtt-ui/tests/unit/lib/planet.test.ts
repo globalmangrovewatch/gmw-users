@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { GET as getAvailability } from '@/app/api/planet/route'
 import { GET as getMonths } from '@/app/api/planet/months/[basemap]/route'
 import { GET as getTile } from '@/app/api/planet/tiles/[...path]/route'
 import { env } from '@/lib/env'
@@ -82,6 +83,18 @@ describe('fetchPlanetMonths', () => {
   })
 })
 
+describe('GET /api/planet', () => {
+  it('says whether Planet is available, without the key', async () => {
+    const response = getAvailability()
+    const text = await response.text()
+    expect(JSON.parse(text)).toEqual({ available: true })
+    expect(text).not.toContain(API_KEY)
+
+    setApiKey(undefined)
+    expect(await getAvailability().json()).toEqual({ available: false })
+  })
+})
+
 describe('GET /api/planet/months/[basemap]', () => {
   it('returns only the months, without Planet links or the key', async () => {
     fetchMock.mockResolvedValueOnce(
@@ -105,7 +118,9 @@ describe('GET /api/planet/months/[basemap]', () => {
   it('rejects unknown basemaps and reports a missing key', async () => {
     expect((await monthsRequest('satellite')).status).toBe(404)
     setApiKey(undefined)
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     expect((await monthsRequest('planet-visual')).status).toBe(503)
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('PLANET_API_KEY'))
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

@@ -8,7 +8,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ bas
   if (!isPlanetBasemap(basemap)) return Response.json({ error: 'Unknown basemap' }, { status: 404 })
 
   const apiKey = env.PLANET_API_KEY
-  if (!apiKey) return Response.json({ error: 'Planet is not configured' }, { status: 503 })
+  if (!apiKey) {
+    console.warn('PLANET_API_KEY is not set: Planet basemaps are off')
+    return Response.json({ error: 'Planet is not configured' }, { status: 503 })
+  }
 
   try {
     const months = await fetchPlanetMonths(basemap, apiKey)
