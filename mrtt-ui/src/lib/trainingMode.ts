@@ -5,9 +5,11 @@ import { useSyncExternalStore } from 'react'
 import { env } from '@/lib/env'
 import { getQueryClient } from '@/lib/queryClient'
 
-// Training mode sends MRTT API requests to the staging API instead of the real one, so users
-// can practise without touching real sites. It is remembered per browser.
-export const TRAINING_API_URL = 'https://mangrove-atlas-api-staging.herokuapp.com/api/v2'
+// Training mode sends MRTT API requests to a separate training API instead of the real one, so
+// users can practise without touching real sites. It is remembered per browser.
+
+/** Whether this deployment has a training API to switch to. */
+export const isTrainingAvailable = () => Boolean(env.NEXT_PUBLIC_TRAINING_API_URL)
 
 const STORAGE_KEY = 'mrtt-training-mode'
 
@@ -22,12 +24,15 @@ const readStored = () => {
   }
 }
 
-let enabled = readStored()
+// A stored choice is ignored without a training API, so requests never silently hit the real API
+// while the user believes they are practising.
+let enabled = isTrainingAvailable() && readStored()
 
 /** Whether requests currently go to the training environment. */
 export const isTrainingMode = () => enabled
 
 export function setTrainingMode(next: boolean) {
+  if (next && !isTrainingAvailable()) return
   if (next === enabled) return
   enabled = next
   try {
@@ -51,4 +56,7 @@ const subscribe = (listener: Listener) => {
 export const useTrainingMode = () => useSyncExternalStore(subscribe, isTrainingMode, () => false)
 
 /** The MRTT API base URL for the current mode. */
-export const getApiUrl = () => (enabled ? TRAINING_API_URL : env.NEXT_PUBLIC_API_URL)
+export const getApiUrl = () =>
+  enabled && env.NEXT_PUBLIC_TRAINING_API_URL
+    ? env.NEXT_PUBLIC_TRAINING_API_URL
+    : env.NEXT_PUBLIC_API_URL
