@@ -9,7 +9,7 @@ import { api } from '@/lib/api'
 import { env } from '@/lib/env'
 import { getQueryClient } from '@/lib/queryClient'
 import { TRAINING_API_URL, isTrainingMode, setTrainingMode } from '@/lib/trainingMode'
-import { useCreateSite } from '@/queries/sites'
+import { siteQueries, useCreateSite } from '@/queries/sites'
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -39,6 +39,27 @@ describe('training mode', () => {
     setTrainingMode(true)
     expect(window.localStorage.getItem('mrtt-training-mode')).toBe('true')
     expect(getQueryClient().getQueryData(['sites'])).toBeUndefined()
+  })
+})
+
+describe('site list', () => {
+  const sites = [
+    { id: 1, site_name: 'Real bay', training: false },
+    { id: 2, site_name: 'Old real bay' },
+    { id: 3, site_name: 'Practice bay', training: true }
+  ]
+  const listSites = () => {
+    fetchMock.mockResolvedValue(Response.json(sites))
+    return getQueryClient().fetchQuery(siteQueries.list())
+  }
+
+  it('shows only real sites outside training mode', async () => {
+    expect((await listSites()).map((site) => site.id)).toEqual([1, 2])
+  })
+
+  it('shows only training sites in training mode', async () => {
+    setTrainingMode(true)
+    expect((await listSites()).map((site) => site.id)).toEqual([3])
   })
 })
 
