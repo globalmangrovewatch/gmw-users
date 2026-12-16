@@ -328,7 +328,7 @@ const trainingEnvironment = {
     back: 'Back',
     leaveWarningTitle: 'Leaving the training environment',
     leaveWarning:
-      'Sites created in the training environment only exist here. If you leave, the site you are working on will disappear and won’t appear anywhere, including the live MRTT.',
+      'Training sites are never added to the live MRTT. A site you’re still working on will be added to the live MRTT once you complete it.',
     access: 'Access the training environment',
     leave: 'Leave the training environment'
   }
