@@ -12,11 +12,11 @@ import { useFormContext, useWatch } from 'react-hook-form'
 import DatePickerUtc from '@/components/DatePickerUtc'
 import {
   FormLayout,
-  FormPageHeader,
   FormQuestionDiv,
   StickyFormLabel,
   stickyFormLabelClassName
 } from '@/components/form/layout'
+import { SiteFormHeader } from '@/components/form/SiteFormHeader'
 import FormValidationMessageIfErrors from '@/components/FormValidationMessageIfErrors'
 import QuestionNav from '@/components/QuestionNav'
 import RequiredIndicator from '@/components/RequiredIndicator'
@@ -24,13 +24,12 @@ import { MultiCombobox } from '@/components/ui/combobox'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { ContentWrapper } from '@/components/ui/layout'
 import { RadioGroup } from '@/components/ui/radio-group'
-import { ErrorText, PageSubtitle, PageTitle } from '@/components/ui/typography'
+import { ErrorText } from '@/components/ui/typography'
 import mangroveCountries from '@/data/mangrove_countries.json'
 import { projectDetails as questions } from '@/data/questions'
 import type { RegistrationFormValues } from '@/forms/schemas'
 import language from '@/language'
 import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
-import useSiteInfo from '@/library/useSiteInfo'
 
 // mapbox-gl touches `window` on import, so the map only ever loads in the browser.
 const ProjectAreaMap = dynamic(() => import('@/components/ProjectAreaMap'), { ssr: false })
@@ -58,7 +57,6 @@ function ProjectDetailsForm() {
   const form = useFormContext<RegistrationFormValues>()
   const errors = form.formState.errors
   const [mapExtent, setMapExtent] = useState<BBox | number[]>()
-  const { site_name } = useSiteInfo()
   const { siteId } = useParams<{ siteId: string }>()
 
   // Saved answers may hold 'true' / 'false' strings; the radio group stores booleans.
@@ -88,10 +86,7 @@ function ProjectDetailsForm() {
 
   return (
     <ContentWrapper>
-      <FormPageHeader>
-        <PageTitle>{language.pages.siteQuestionsOverview.formName.siteDetails}</PageTitle>
-        <PageSubtitle>{site_name}</PageSubtitle>
-      </FormPageHeader>
+      <SiteFormHeader title={language.pages.siteQuestionsOverview.formName.siteDetails} />
       <QuestionNav isFormSaving={false} isFormSaveError={false} currentSection='project-details' />
       <FormValidationMessageIfErrors formErrors={errors} />
       <FormLayout>

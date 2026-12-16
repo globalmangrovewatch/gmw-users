@@ -110,11 +110,15 @@ const pages = {
   organizations: {
     allData: 'All Data',
     downloadOrganizationSites: 'Download Data',
+    filterCountry: 'Country',
+    filterRegion: 'Region',
     manageUsers: 'Manage users',
     newOrganizationButton: 'New Org',
     noOtherOrganizations: 'There are no other organizations',
+    noMatches: 'No organizations match your search',
     noYourOrganizations: 'You dont have any organizations',
     publicData: 'Public Data',
+    searchPlaceholder: 'Search organizations',
     title: 'Organizations',
     titleOtherOrganizations: 'Other Organizations',
     titleYourOrganizations: 'Your Organizations'
@@ -254,6 +258,21 @@ const projectAreaMap = {
   dropzoneText:
     'Click or drag and drop a file here. Accepted formats are geojson, KML and shapefile. Shapefiles must be provided as a .zip file containing the minimum set of shapefile files (.shp, .shx and .dbf).',
   siteArea: 'Site Area',
+  controls: {
+    drawPolygon: 'Draw a new polygon',
+    editArea: 'Edit site area',
+    deleteArea: 'Delete site area',
+    locate: 'Go to my location',
+    enterFullscreen: 'Full screen',
+    exitFullscreen: 'Exit full screen',
+    basemap: 'Basemap',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out'
+  },
+  basemaps: {
+    satellite: 'Satellite',
+    light: 'Light'
+  },
   siteAreaInstructions:
     'Draw the site area on the map or upload from file. Uploaded geometry can be edited. Only polygon geometry from uploaded files will be included. Lines and points will be ignored. ',
   uploadErrorPrefix:
@@ -297,6 +316,39 @@ const sectionPrivacy = {
   public: 'Public'
 } as const
 
+const sidebar = {
+  trainingEnvironment: 'Training env.'
+} as const
+
+const trainingEnvironment = {
+  title: 'Training environment',
+  description:
+    'You are in the training environment. Sites, landscapes and organizations created here are for practice and do not affect real data. Turn it off from the sidebar.',
+  dialog: {
+    purposeTitle: 'Purpose of the sandbox environment',
+    purpose: [
+      'Welcome to the Mangrove Restoration Tracker Tool (MRTT) Training Environment—a sandbox space designed to help you master the MRTT data entry workflow before submitting live project records to the global database.',
+      'Here, you can freely explore the MRTT portal’s structure and practice how to log pre-restoration baselines, active restoration interventions, and long-term post-restoration monitoring data without affecting real-world datasets. You can test different types of data inputs, experiment with spatial boundary uploads, and familiarize yourself with required fields and validation rules at your own pace.'
+    ],
+    noteLabel: 'Note:',
+    note: 'Because this is a dedicated practice environment, all entries created here are for training purposes only and will not appear on the public Global Mangrove Watch platform. Once you are confident with the workflow, switch over to the live MRTT portal to officially register and track your restoration projects.',
+    documentationTitle: 'Relevant documentation',
+    userGuidesTitle: 'MRTT user guides',
+    userGuides:
+      'give step-by-step instructions for entering data, describe the question types and give an overview of each question.',
+    userGuideButton: 'User guide',
+    aboutTitle: 'About the MRTT',
+    about: 'explains what the tool is for and what it records across a restoration project.',
+    aboutButton: 'Learn more',
+    back: 'Back',
+    leaveWarningTitle: 'Leaving the training environment',
+    leaveWarning:
+      'Training sites are never added to the live MRTT. A site you’re still working on will be added to the live MRTT once you complete it.',
+    access: 'Access the training environment',
+    leave: 'Leave the training environment'
+  }
+} as const
+
 export default {
   buttons,
   error,
@@ -307,5 +359,7 @@ export default {
   projectAreaMap,
   questionNav,
   sectionPrivacy,
-  success
+  sidebar,
+  success,
+  trainingEnvironment
 }

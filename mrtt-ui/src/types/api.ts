@@ -19,6 +19,8 @@ export type Site = {
   landscape_name?: string
   section_last_updated?: string | null
   section_data_visibility?: SectionDataVisibility
+  /** Created in the training environment. Missing on sites created before the flag existed. */
+  training?: boolean
 }
 
 /** A country from /countries. `location_id` is what organizations store. */
@@ -35,6 +37,8 @@ export type Organization = {
   /** The current user's role; absent for organizations the user does not belong to. */
   role?: OrganizationRole | null
   countries?: Pick<Country, 'location_id' | 'iso' | 'name'>[]
+  /** M49 regions of the organization's countries, A to Z. */
+  regions?: string[]
 }
 
 /** A page of a paginated list, e.g. /organizations. */

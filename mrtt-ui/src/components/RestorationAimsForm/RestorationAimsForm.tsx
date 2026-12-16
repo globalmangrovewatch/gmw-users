@@ -3,18 +3,18 @@
 import { useParams } from 'next/navigation'
 import { useFormContext, useWatch } from 'react-hook-form'
 
-import { FormLayout, FormPageHeader, FormQuestionDiv } from '@/components/form/layout'
+import { FormLayout, FormQuestionDiv } from '@/components/form/layout'
+import { SiteFormHeader } from '@/components/form/SiteFormHeader'
 import FormValidationMessageIfErrors from '@/components/FormValidationMessageIfErrors'
 import LoadingIndicator from '@/components/LoadingIndicator'
 import QuestionNav from '@/components/QuestionNav'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { ContentWrapper } from '@/components/ui/layout'
-import { ErrorText, PageSubtitle, PageTitle } from '@/components/ui/typography'
+import { ErrorText } from '@/components/ui/typography'
 import { restorationAims as questions } from '@/data/questions'
 import type { RegistrationFormValues } from '@/forms/schemas'
 import language from '@/language'
 import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
-import useSiteInfo from '@/library/useSiteInfo'
 
 import RestorationAimsCheckboxGroupWithLabel from './RestorationAimsCheckboxGroupWithLabel'
 import type { AimFieldName } from './types'
@@ -28,7 +28,6 @@ const aimQuestions: { fieldName: AimFieldName; required: boolean }[] = [
 function RestorationAimsForm() {
   const form = useFormContext<RegistrationFormValues>()
   const errors = form.formState.errors
-  const { site_name } = useSiteInfo()
   const { siteId } = useParams<{ siteId: string }>()
   // Stakeholders are answered in Site background (2.1).
   const stakeholders = useWatch({ control: form.control, name: 'stakeholders' }) ?? []
@@ -47,10 +46,7 @@ function RestorationAimsForm() {
 
   return (
     <ContentWrapper>
-      <FormPageHeader>
-        <PageTitle>{language.pages.siteQuestionsOverview.formName.restorationAims}</PageTitle>
-        <PageSubtitle>{site_name}</PageSubtitle>
-      </FormPageHeader>
+      <SiteFormHeader title={language.pages.siteQuestionsOverview.formName.restorationAims} />
       <QuestionNav
         isFormSaving={false}
         isFormSaveError={aimQuestions.some(({ fieldName }) => !!errors[fieldName])}
