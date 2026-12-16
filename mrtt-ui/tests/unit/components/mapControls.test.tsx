@@ -70,6 +70,7 @@ describe('ViewControls', () => {
       basemap: 'satellite',
       onBasemapChange: vi.fn<(basemap: Basemap) => void>(),
       onPlanetMonthChange: vi.fn<(month: string) => void>(),
+      canUsePlanet: true,
       canShowExtent: true,
       showExtent: false,
       onShowExtentChange: vi.fn<(showExtent: boolean) => void>(),
@@ -107,6 +108,23 @@ describe('ViewControls', () => {
   it('labels the fullscreen button for leaving fullscreen', () => {
     renderControls({ isFullscreen: true })
     expect(screen.getByRole('button', { name: controls.exitFullscreen })).toBeInTheDocument()
+  })
+
+  it('leaves Planet out of the menu when the server has no Planet key', async () => {
+    const user = userEvent.setup()
+    renderControls({}, { canUsePlanet: false })
+
+    await user.click(screen.getByRole('button', { name: controls.basemap }))
+
+    expect(
+      await screen.findByRole('button', { name: language.projectAreaMap.basemaps.light })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: language.projectAreaMap.basemaps['planet-visual'] })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: language.projectAreaMap.basemaps['planet-analytic'] })
+    ).not.toBeInTheDocument()
   })
 
   it('switches the basemap from its menu, Planet included', async () => {

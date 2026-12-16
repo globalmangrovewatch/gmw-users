@@ -119,6 +119,8 @@ export type BasemapSettings = {
   planetMonth?: string
   onPlanetMonthChange: (month: string) => void
   planetError?: boolean
+  /** False when the server has no Planet key: the Planet basemaps are then not offered. */
+  canUsePlanet: boolean
   /** False when the GMW Mapbox token is not set: the extent layer is then not offered. */
   canShowExtent: boolean
   showExtent: boolean
@@ -190,6 +192,7 @@ function BasemapMenu({
   planetMonth,
   onPlanetMonthChange,
   planetError,
+  canUsePlanet,
   canShowExtent,
   showExtent,
   onShowExtentChange,
@@ -215,22 +218,24 @@ function BasemapMenu({
         align='center'
         sideOffset={8}
         container={container ?? undefined}
-        className='flex w-64 flex-col gap-1 space-y-0 rounded-2xl p-2'>
+        className='flex w-64 flex-col gap-1 space-y-0 overflow-x-hidden rounded-2xl p-2'>
         <p className={menuHeadingClassName}>{controlsLanguage.basemap}</p>
-        {basemaps.map((option) => (
-          <button
-            key={option}
-            type='button'
-            aria-pressed={basemap === option}
-            onClick={() => onBasemapChange(option)}
-            className='flex cursor-pointer items-center justify-between gap-4 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left text-sm text-text hover:bg-brand-100 focus-visible:ring-2 focus-visible:ring-brand-800 focus-visible:outline-none aria-pressed:font-bold'>
-            {language.projectAreaMap.basemaps[option]}
-            <LuCheck
-              className={cn('size-4 text-brand-800', basemap !== option && 'invisible')}
-              aria-hidden='true'
-            />
-          </button>
-        ))}
+        {basemaps
+          .filter((option) => canUsePlanet || !isPlanetBasemap(option))
+          .map((option) => (
+            <button
+              key={option}
+              type='button'
+              aria-pressed={basemap === option}
+              onClick={() => onBasemapChange(option)}
+              className='flex cursor-pointer items-center justify-between gap-4 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left text-sm text-text hover:bg-brand-100 focus-visible:ring-2 focus-visible:ring-brand-800 focus-visible:outline-none aria-pressed:font-bold'>
+              {language.projectAreaMap.basemaps[option]}
+              <LuCheck
+                className={cn('size-4 text-brand-800', basemap !== option && 'invisible')}
+                aria-hidden='true'
+              />
+            </button>
+          ))}
         {isPlanetBasemap(basemap) ? (
           planetError ? (
             <p role='alert' className='px-2 text-xs text-error'>
@@ -246,7 +251,7 @@ function BasemapMenu({
               disabled={!monthItems?.length}>
               <SelectTrigger
                 aria-label={controlsLanguage.planetMonth}
-                className='mx-2 h-9 rounded-full text-sm'>
+                className='mx-2 h-9 w-fit min-w-40 self-start rounded-full text-sm'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent container={container ?? undefined} className='max-h-56'>
