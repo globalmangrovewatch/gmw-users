@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps, ReactNode } from 'react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
 import {
   LuCheck,
   LuLayers,
@@ -15,12 +15,21 @@ import {
 import DrawPolygon from '@/components/svgs/DrawPolygon'
 import Fullscreen from '@/components/svgs/Fullscreen'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import language from '@/language'
 import { cn } from '@/lib/cn'
+import { formatPlanetMonth, isPlanetBasemap } from '@/lib/planet'
 
 const controlsLanguage = language.projectAreaMap.controls
 
-export const basemaps = ['satellite', 'light'] as const
+export const basemaps = ['satellite', 'light', 'planet-visual', 'planet-analytic'] as const
 export type Basemap = (typeof basemaps)[number]
 
 const surfaceClassName = 'bg-white text-black drop-shadow-[0px_4px_6px_#00000014]'
@@ -102,14 +111,27 @@ export function DrawControls({
   )
 }
 
+export type BasemapSettings = {
+  basemap: Basemap
+  onBasemapChange: (basemap: Basemap) => void
+  /** Months the selected Planet basemap has, newest first; undefined while they load. */
+  planetMonths?: string[]
+  planetMonth?: string
+  onPlanetMonthChange: (month: string) => void
+  planetError?: boolean
+  /** False when the GMW Mapbox token is not set: the extent layer is then not offered. */
+  canShowExtent: boolean
+  showExtent: boolean
+  onShowExtentChange: (showExtent: boolean) => void
+}
+
 type ViewControlsProps = {
   isFullscreen: boolean
   onToggleFullscreen: () => void
   onLocate: () => void
   onZoomIn: () => void
   onZoomOut: () => void
-  basemap: Basemap
-  onBasemapChange: (basemap: Basemap) => void
+  basemapSettings: BasemapSettings
   /** Where the basemap menu mounts, so it stays visible in fullscreen. */
   menuContainer: HTMLElement | null
 }
@@ -121,8 +143,7 @@ export function ViewControls({
   onLocate,
   onZoomIn,
   onZoomOut,
-  basemap,
-  onBasemapChange,
+  basemapSettings,
   menuContainer
 }: ViewControlsProps) {
   return (
@@ -140,7 +161,7 @@ export function ViewControls({
           <Fullscreen className='size-4' />
         )}
       </MapControlRoundButton>
-      <BasemapMenu value={basemap} onChange={onBasemapChange} container={menuContainer}>
+      <BasemapMenu {...basemapSettings} container={menuContainer}>
         <LuLayers className='size-4' aria-hidden='true' />
       </BasemapMenu>
       <MapControlGroup>
@@ -155,14 +176,32 @@ export function ViewControls({
   )
 }
 
-type BasemapMenuProps = {
-  value: Basemap
-  onChange: (basemap: Basemap) => void
+type BasemapMenuProps = BasemapSettings & {
   container: HTMLElement | null
   children: ReactNode
 }
 
-function BasemapMenu({ value, onChange, container, children }: BasemapMenuProps) {
+const menuHeadingClassName = 'px-2 text-xs font-bold tracking-[1px] uppercase'
+
+function BasemapMenu({
+  basemap,
+  onBasemapChange,
+  planetMonths,
+  planetMonth,
+  onPlanetMonthChange,
+  planetError,
+  canShowExtent,
+  showExtent,
+  onShowExtentChange,
+  container,
+  children
+}: BasemapMenuProps) {
+  const extentId = useId()
+  const monthItems = planetMonths?.map((month) => ({
+    value: month,
+    label: formatPlanetMonth(month)
+  }))
+
   return (
     <Popover>
       <PopoverTrigger
@@ -176,24 +215,61 @@ function BasemapMenu({ value, onChange, container, children }: BasemapMenuProps)
         align='center'
         sideOffset={8}
         container={container ?? undefined}
-        className='flex flex-col gap-1 space-y-0 rounded-2xl p-2'>
-        <p className='px-2 text-xs font-bold tracking-[1px] uppercase'>
-          {controlsLanguage.basemap}
-        </p>
-        {basemaps.map((basemap) => (
+        className='flex w-64 flex-col gap-1 space-y-0 rounded-2xl p-2'>
+        <p className={menuHeadingClassName}>{controlsLanguage.basemap}</p>
+        {basemaps.map((option) => (
           <button
-            key={basemap}
+            key={option}
             type='button'
-            aria-pressed={value === basemap}
-            onClick={() => onChange(basemap)}
+            aria-pressed={basemap === option}
+            onClick={() => onBasemapChange(option)}
             className='flex cursor-pointer items-center justify-between gap-4 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left text-sm text-text hover:bg-brand-100 focus-visible:ring-2 focus-visible:ring-brand-800 focus-visible:outline-none aria-pressed:font-bold'>
-            {language.projectAreaMap.basemaps[basemap]}
+            {language.projectAreaMap.basemaps[option]}
             <LuCheck
-              className={cn('size-4 text-brand-800', value !== basemap && 'invisible')}
+              className={cn('size-4 text-brand-800', basemap !== option && 'invisible')}
               aria-hidden='true'
             />
           </button>
         ))}
+        {isPlanetBasemap(basemap) ? (
+          planetError ? (
+            <p role='alert' className='px-2 text-xs text-error'>
+              {controlsLanguage.planetUnavailable}
+            </p>
+          ) : (
+            <Select
+              items={monthItems ?? []}
+              value={planetMonth ?? null}
+              onValueChange={(month) => {
+                if (month) onPlanetMonthChange(month)
+              }}
+              disabled={!monthItems?.length}>
+              <SelectTrigger
+                aria-label={controlsLanguage.planetMonth}
+                className='mx-2 h-9 rounded-full text-sm'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent container={container ?? undefined} className='max-h-56'>
+                {monthItems?.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )
+        ) : null}
+        {canShowExtent ? (
+          <>
+            <p className={cn(menuHeadingClassName, 'mt-2')}>{controlsLanguage.layers}</p>
+            <div className='flex items-center justify-between gap-4 px-2 py-1.5'>
+              <label htmlFor={extentId} className='text-sm text-text'>
+                {controlsLanguage.mangroveExtent}
+              </label>
+              <Switch id={extentId} checked={showExtent} onCheckedChange={onShowExtentChange} />
+            </div>
+          </>
+        ) : null}
       </PopoverContent>
     </Popover>
   )

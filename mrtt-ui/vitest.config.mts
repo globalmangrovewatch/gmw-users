@@ -43,6 +43,7 @@ export default defineConfig({
       NEXT_PUBLIC_API_URL: 'http://api.test',
       NEXT_PUBLIC_AUTH_URL: 'http://auth.test',
       NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN: 'test-mapbox-token',
+      NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN_GMW: 'test-gmw-token',
       NEXT_PUBLIC_GMW_URL: 'https://gmw.test',
       NEXT_PUBLIC_TRAINING_API_URL: 'http://training-api.test'
     },
