@@ -6,11 +6,11 @@ import { useFieldArray, useFormContext, useWatch, type FieldPath } from 'react-h
 import CheckboxWithLabel from '@/components/form/CheckboxWithLabel'
 import {
   FormLayout,
-  FormPageHeader,
   FormQuestionDiv,
   StickyFormLabel,
   stickyFormLabelClassName
 } from '@/components/form/layout'
+import { SiteFormHeader } from '@/components/form/SiteFormHeader'
 import FormValidationMessageIfErrors from '@/components/FormValidationMessageIfErrors'
 import QuestionNav from '@/components/QuestionNav'
 import RequiredIndicator from '@/components/RequiredIndicator'
@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { ErrorText, PageSubtitle, PageTitle } from '@/components/ui/typography'
+import { ErrorText } from '@/components/ui/typography'
 import { causesOfDeclineOptions } from '@/data/causesOfDeclineOptions'
 import { causesOfDecline as questions } from '@/data/questions'
 import type { RegistrationFormValues } from '@/forms/schemas'
@@ -38,7 +38,6 @@ import {
 } from '@/library/causesOfDecline'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
-import useSiteInfo from '@/library/useSiteInfo'
 
 const yesNoOptions = [
   { label: 'Yes', value: 'true' },
@@ -95,7 +94,6 @@ function CausesOfDeclineForm() {
   const form = useFormContext<RegistrationFormValues>()
   const { control } = form
   const errors = form.formState.errors
-  const { site_name } = useSiteInfo()
   const { siteId } = useParams<{ siteId: string }>()
 
   const { fields: causes, replace: replaceCauses } = useFieldArray({
@@ -124,10 +122,7 @@ function CausesOfDeclineForm() {
 
   return (
     <ContentWrapper>
-      <FormPageHeader>
-        <PageTitle>{language.pages.siteQuestionsOverview.formName.causesOfDecline}</PageTitle>
-        <PageSubtitle>{site_name}</PageSubtitle>
-      </FormPageHeader>
+      <SiteFormHeader title={language.pages.siteQuestionsOverview.formName.causesOfDecline} />
       <QuestionNav
         isFormSaving={false}
         isFormSaveError={false}

@@ -8,19 +8,15 @@ import { useFieldArray, useFormContext, useWatch } from 'react-hook-form'
 import CheckboxGroupWithLabelAndController from '@/components/CheckboxGroupWithLabelAndController'
 import CheckboxWithLabel from '@/components/form/CheckboxWithLabel'
 import { FormSelect } from '@/components/form/FormInput'
-import {
-  FormLayout,
-  FormPageHeader,
-  FormQuestionDiv,
-  stickyFormLabelClassName
-} from '@/components/form/layout'
+import { FormLayout, FormQuestionDiv, stickyFormLabelClassName } from '@/components/form/layout'
+import { SiteFormHeader } from '@/components/form/SiteFormHeader'
 import FormValidationMessageIfErrors from '@/components/FormValidationMessageIfErrors'
 import LoadingIndicator from '@/components/LoadingIndicator'
 import DeleteMonitoringForm from '@/components/MonitoringForm/DeleteMonitoringForm'
 import MonitoringDateField from '@/components/MonitoringForm/MonitoringDateField'
 import QuestionNav from '@/components/QuestionNav'
 import { ContentWrapper } from '@/components/ui/layout'
-import { ErrorText, PageSubtitle, PageTitle } from '@/components/ui/typography'
+import { ErrorText } from '@/components/ui/typography'
 import { socioeconomicGovernanceStatusOutcomes as questions } from '@/data/questions'
 import { socioIndicators } from '@/data/socioIndicators'
 import type { RegistrationFormValues } from '@/forms/schemas'
@@ -30,7 +26,6 @@ import { findRegistationDataItem } from '@/library/findDataItems'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import { useInitializeQuestionMappedFormMonitors } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
 import useMonitoringFormId from '@/library/useMonitoringFormId'
-import useSiteInfo from '@/library/useSiteInfo'
 import { siteQueries } from '@/queries/sites'
 import type { RegistrationAnswer } from '@/types/api'
 
@@ -69,7 +64,6 @@ function SocioeconomicGovernanceStatusAndOutcomesForm() {
   const form = useFormContext<RegistrationFormValues>()
   const { control } = form
   const errors = form.formState.errors
-  const { site_name } = useSiteInfo()
   const { siteId } = useParams<{ siteId: string }>()
   const monitoringFormId = useMonitoringFormId()
 
@@ -131,12 +125,9 @@ function SocioeconomicGovernanceStatusAndOutcomesForm() {
 
   return (
     <ContentWrapper>
-      <FormPageHeader>
-        <PageTitle>
-          {language.pages.siteQuestionsOverview.formName.socioeconomicGovernanceStatusOutcomes}
-        </PageTitle>
-        <PageSubtitle>{site_name}</PageSubtitle>
-      </FormPageHeader>
+      <SiteFormHeader
+        title={language.pages.siteQuestionsOverview.formName.socioeconomicGovernanceStatusOutcomes}
+      />
       <QuestionNav
         isFormSaving={false}
         isFormSaveError={false}

@@ -88,7 +88,7 @@ describe('section form errors', () => {
         </Wrapper>
       </QueryClientProvider>
     )
-    await screen.findByText('Test site')
+    await screen.findByText('Test site - 42')
 
     const fields = Object.keys(questionMapping[section])
     await act(async () => {
