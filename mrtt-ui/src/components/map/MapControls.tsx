@@ -5,7 +5,6 @@ import {
   LuCheck,
   LuLayers,
   LuLocateFixed,
-  LuMaximize,
   LuMinimize,
   LuMinus,
   LuPencil,
@@ -13,6 +12,8 @@ import {
   LuTrash2
 } from 'react-icons/lu'
 
+import DrawPolygon from '@/components/svgs/DrawPolygon'
+import Fullscreen from '@/components/svgs/Fullscreen'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import language from '@/language'
 import { cn } from '@/lib/cn'
@@ -63,18 +64,34 @@ function MapControlRoundButton({ className, ...props }: MapControlButtonProps) {
 
 type DrawControlsProps = {
   hasArea: boolean
+  isDrawing: boolean
   isEditing: boolean
+  onDraw: () => void
   onEdit: () => void
   onDelete: () => void
 }
 
-/** Top-left: draw or edit the site area, and delete it. */
-export function DrawControls({ hasArea, isEditing, onEdit, onDelete }: DrawControlsProps) {
+/** Top-left: draw a new polygon, edit the site area, and delete it. */
+export function DrawControls({
+  hasArea,
+  isDrawing,
+  isEditing,
+  onDraw,
+  onEdit,
+  onDelete
+}: DrawControlsProps) {
   return (
     <MapControlGroup className='absolute top-4 left-4 z-1'>
       <MapControlButton
-        label={hasArea ? controlsLanguage.editArea : controlsLanguage.drawArea}
+        label={controlsLanguage.drawPolygon}
+        aria-pressed={isDrawing}
+        onClick={onDraw}>
+        <DrawPolygon className='size-6' />
+      </MapControlButton>
+      <MapControlButton
+        label={controlsLanguage.editArea}
         aria-pressed={isEditing}
+        disabled={!hasArea}
         onClick={onEdit}>
         <LuPencil className='size-6' aria-hidden='true' />
       </MapControlButton>
@@ -120,7 +137,7 @@ export function ViewControls({
         {isFullscreen ? (
           <LuMinimize className='size-4' aria-hidden='true' />
         ) : (
-          <LuMaximize className='size-4' aria-hidden='true' />
+          <Fullscreen className='size-4' />
         )}
       </MapControlRoundButton>
       <BasemapMenu value={basemap} onChange={onBasemapChange} container={menuContainer}>

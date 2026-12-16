@@ -259,7 +259,7 @@ const projectAreaMap = {
     'Click or drag and drop a file here. Accepted formats are geojson, KML and shapefile. Shapefiles must be provided as a .zip file containing the minimum set of shapefile files (.shp, .shx and .dbf).',
   siteArea: 'Site Area',
   controls: {
-    drawArea: 'Draw site area',
+    drawPolygon: 'Draw a new polygon',
     editArea: 'Edit site area',
     deleteArea: 'Delete site area',
     locate: 'Go to my location',
