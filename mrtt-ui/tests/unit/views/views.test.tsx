@@ -148,7 +148,36 @@ describe('Organizations', () => {
 
     expect(await screen.findByText('Second page org')).toBeInTheDocument()
     expect(screen.getByText('First page org')).toBeInTheDocument()
-    expect(calls('GET').filter(({ path }) => path.startsWith('/organizations'))).toHaveLength(2)
+    expect(calls('GET').filter(({ path }) => path.startsWith('/organizations?'))).toHaveLength(2)
+  })
+
+  it('suggests organizations from the API, apart from the other organizations', async () => {
+    responses['/organizations'] = organizationsPage([
+      { id: 4, organization_name: 'Your org', role: 'org-user' },
+      { id: 5, organization_name: 'Suggested org' },
+      { id: 6, organization_name: 'Other org' }
+    ])
+    responses['/organizations/suggested'] = [{ id: 5, organization_name: 'Suggested org' }]
+    renderView(<Organizations />)
+    const pageLanguage = language.pages.organizations
+
+    const suggested = await screen.findByRole('region', {
+      name: pageLanguage.titleSuggestedOrganizations
+    })
+    expect(within(suggested).getByText('Suggested org')).toBeInTheDocument()
+    // Listed once, under the suggestions.
+    expect(screen.getAllByText('Suggested org')).toHaveLength(1)
+    expect(screen.getByText('Other org')).toBeInTheDocument()
+  })
+
+  it('shows no suggestions section when the API suggests none', async () => {
+    responses['/organizations'] = organizationsPage([{ id: 6, organization_name: 'Other org' }])
+    renderView(<Organizations />)
+
+    expect(await screen.findByText('Other org')).toBeInTheDocument()
+    expect(
+      screen.queryByText(language.pages.organizations.titleSuggestedOrganizations)
+    ).not.toBeInTheDocument()
   })
 
   it('downloads the picked organization’s data and lets only admins manage users', async () => {

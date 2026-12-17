@@ -73,10 +73,17 @@ function Organizations() {
     placeholderData: keepPreviousData
   })
   useLoadErrorToast(error)
+  const { data: suggestedOrganizations = [] } = useQuery(organizationQueries.suggested())
   const { data: regions = [] } = useQuery(regionQueries.list())
   const { data: countries = [] } = useQuery(countryQueries.list())
   const yourOrganizations = organizations.filter((organization) => organization.role)
-  const otherOrganizations = organizations.filter((organization) => !organization.role)
+  // Suggestions are for browsing, so they hide while searching or filtering. Shown, they are left
+  // out of the other organizations, so none is listed twice.
+  const suggestions = isFiltered ? [] : suggestedOrganizations
+  const suggestedIds = new Set(suggestions.map(({ id }) => id))
+  const otherOrganizations = organizations.filter(
+    (organization) => !organization.role && !suggestedIds.has(organization.id)
+  )
 
   if (isPending) return <LoadingIndicator />
 
@@ -138,6 +145,17 @@ function Organizations() {
         ) : (
           <p>{isFiltered ? pageLanguage.noMatches : pageLanguage.noYourOrganizations}</p>
         )}
+
+        {suggestions.length ? (
+          <section aria-labelledby='suggested-organizations'>
+            <H2 id='suggested-organizations'>{pageLanguage.titleSuggestedOrganizations}</H2>
+            <UlAlternating>
+              {suggestions.map(({ id, organization_name }) => (
+                <li key={id}>{organization_name}</li>
+              ))}
+            </UlAlternating>
+          </section>
+        ) : null}
 
         <H2>{pageLanguage.titleOtherOrganizations}</H2>
         {otherOrganizations.length ? (

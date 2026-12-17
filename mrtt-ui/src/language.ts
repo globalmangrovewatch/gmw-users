@@ -121,6 +121,7 @@ const pages = {
     searchPlaceholder: 'Search organizations',
     title: 'Organizations',
     titleOtherOrganizations: 'Other Organizations',
+    titleSuggestedOrganizations: 'Suggested Organizations',
     titleYourOrganizations: 'Your Organizations'
   },
   organizationForm: {

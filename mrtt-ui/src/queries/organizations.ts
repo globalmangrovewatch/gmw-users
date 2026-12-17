@@ -25,7 +25,8 @@ export const organizationKeys = {
   all: ['organizations'] as const,
   list: (filters: OrganizationFilters = {}) =>
     ['organizations', 'list', cleanOrganizationFilters(filters)] as const,
-  detail: (organizationId: OrganizationId) => ['organizations', String(organizationId)] as const
+  detail: (organizationId: OrganizationId) => ['organizations', String(organizationId)] as const,
+  suggested: () => ['organizations', 'suggested'] as const
 }
 
 // /organizations is paginated; the app shows every matching organization at once, so it reads
@@ -55,6 +56,14 @@ export const organizationQueries = {
     queryOptions({
       queryKey: organizationKeys.list(filters),
       queryFn: ({ signal }) => getAllOrganizations(filters, signal)
+    }),
+  // Up to 5 organizations whose members share the user's email domain, best match first. The API
+  // does the matching (members' emails are never sent to the app) and returns none for public
+  // providers such as gmail.com, or organizations the user already belongs to.
+  suggested: () =>
+    queryOptions({
+      queryKey: organizationKeys.suggested(),
+      queryFn: ({ signal }) => api.get<Organization[]>('/organizations/suggested', { signal })
     }),
   detail: (organizationId: OrganizationId) =>
     queryOptions({
