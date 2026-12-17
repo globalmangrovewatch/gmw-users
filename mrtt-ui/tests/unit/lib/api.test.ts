@@ -57,6 +57,16 @@ describe('api client', () => {
     expect(lastRequest().headers['Content-Type']).toBe('application/json')
   })
 
+  it('sends FormData as multipart, leaving its Content-Type to the browser', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ id: 2 }))
+    const formData = new FormData()
+    formData.append('logo', new File(['png'], 'logo.png', { type: 'image/png' }))
+
+    await api.put('/organizations/2/logo', formData)
+    expect(lastRequest().init.body).toBe(formData)
+    expect(lastRequest().headers['Content-Type']).toBeUndefined()
+  })
+
   it('resolves to undefined for a 204', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
 

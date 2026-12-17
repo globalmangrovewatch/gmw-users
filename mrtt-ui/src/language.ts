@@ -125,14 +125,36 @@ const pages = {
     titleYourOrganizations: 'Your Organizations'
   },
   organizationForm: {
-    labelCountries: 'countries',
-    labelName: 'Name',
+    gmaMembershipOptions: {
+      member: 'GMA member',
+      national_chapter: 'Part of a GMA national chapter',
+      none: 'None'
+    },
+    labelAdminAcknowledgement:
+      'I agree that my name is shown publicly as an admin of this organization',
+    labelChapterName: 'National chapter name',
+    labelCountries: 'Countries',
+    labelGmaMembership: 'GMA membership',
+    labelLogo: 'Organization logo',
+    labelName: 'Organization name',
+    labelRegions: 'Region',
+    logoInstructions:
+      'Click or drag and drop a file here. Accepted formats are .png, .jpeg, .webp and .svg',
+    logoPreview: 'Organization logo',
+    notAllowed: 'Only the admins of this organization can edit it.',
     organization: 'organization',
+    placeholderCountries: 'Country',
+    placeholderRegions: 'Region',
+    removeLogo: 'Remove logo',
     titleEdit: 'Edit Organization',
     titleNew: 'New Organization',
     validation: {
+      adminAcknowledgementRequired: 'Please agree to be shown as the organization’s admin',
       nameRequired: 'Please enter a name',
-      countriesRequired: 'Please select at least one country'
+      countriesRequired: 'Please select at least one country',
+      regionsRequired: 'Please select at least one region',
+      logoType: 'The logo must be a .png, .jpeg, .webp or .svg file',
+      logoSize: 'The logo must be 2 MB or smaller'
     }
   },
   sites: {

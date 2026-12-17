@@ -133,9 +133,14 @@ function Organizations() {
                       onSelect={handleDownload(id)}
                     />
                     {role === USER_ROLES.orgAdmin ? (
-                      <LinkLooksLikeButtonSecondary href={`/organizations/${id}/users`}>
-                        {pageLanguage.manageUsers}
-                      </LinkLooksLikeButtonSecondary>
+                      <>
+                        <LinkLooksLikeButtonSecondary href={`/organizations/${id}/edit`}>
+                          {language.buttons.edit}
+                        </LinkLooksLikeButtonSecondary>
+                        <LinkLooksLikeButtonSecondary href={`/organizations/${id}/users`}>
+                          {pageLanguage.manageUsers}
+                        </LinkLooksLikeButtonSecondary>
+                      </>
                     ) : null}
                   </ButtonContainer>
                 </RowSpaceBetween>
