@@ -39,7 +39,13 @@ export type Organization = {
   countries?: Pick<Country, 'location_id' | 'iso' | 'name'>[]
   /** M49 regions of the organization's countries, A to Z. */
   regions?: string[]
+  logo_url?: string | null
+  /** The organization's GMA claim; only its admins (and site admins) get it. */
+  gma_membership?: GmaMembership
+  gma_chapter_name?: string | null
 }
+
+export type GmaMembership = 'member' | 'national_chapter' | 'none'
 
 /** A page of a paginated list, e.g. /organizations. */
 export type Page<T> = {

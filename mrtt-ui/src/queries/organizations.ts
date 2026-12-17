@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
-import type { Country, Id, Organization, Page } from '@/types/api'
+import type { Country, GmaMembership, Id, Organization, Page } from '@/types/api'
 import { landscapeKeys } from './landscapes'
 
 type OrganizationId = Id | string
@@ -25,7 +25,8 @@ export const organizationKeys = {
   all: ['organizations'] as const,
   list: (filters: OrganizationFilters = {}) =>
     ['organizations', 'list', cleanOrganizationFilters(filters)] as const,
-  detail: (organizationId: OrganizationId) => ['organizations', String(organizationId)] as const
+  detail: (organizationId: OrganizationId) => ['organizations', String(organizationId)] as const,
+  suggested: () => ['organizations', 'suggested'] as const
 }
 
 // /organizations is paginated; the app shows every matching organization at once, so it reads
@@ -56,6 +57,14 @@ export const organizationQueries = {
       queryKey: organizationKeys.list(filters),
       queryFn: ({ signal }) => getAllOrganizations(filters, signal)
     }),
+  // Up to 5 organizations whose members share the user's email domain, best match first. The API
+  // does the matching (members' emails are never sent to the app) and returns none for public
+  // providers such as gmail.com, or organizations the user already belongs to.
+  suggested: () =>
+    queryOptions({
+      queryKey: organizationKeys.suggested(),
+      queryFn: ({ signal }) => api.get<Organization[]>('/organizations/suggested', { signal })
+    }),
   detail: (organizationId: OrganizationId) =>
     queryOptions({
       queryKey: organizationKeys.detail(organizationId),
@@ -83,7 +92,39 @@ export const regionQueries = {
     })
 }
 
-export type OrganizationInput = { organization_name: string; country_location_ids: string[] }
+export type OrganizationInput = {
+  organization_name: string
+  country_location_ids: string[]
+  gma_membership: GmaMembership
+  /** Kept by the API only for `national_chapter`. */
+  gma_chapter_name?: string
+}
+
+/** Creating one also needs the creator's consent to be listed as its admin. */
+export type NewOrganizationInput = OrganizationInput & {
+  admin_name_acknowledged: boolean
+  logo?: File
+}
+
+/** Logo changes go to their own endpoints, after the organization is saved. */
+export type OrganizationUpdateInput = OrganizationInput & { logo?: File; removeLogo?: boolean }
+
+// A logo has to go as a file, so an organization created with one is sent as multipart.
+const organizationFormData = ({ logo, ...organization }: NewOrganizationInput) => {
+  const formData = new FormData()
+  Object.entries(organization).forEach(([key, value]) => {
+    if (Array.isArray(value)) value.forEach((item) => formData.append(`${key}[]`, item))
+    else if (value !== undefined) formData.append(key, String(value))
+  })
+  if (logo) formData.append('logo', logo)
+  return formData
+}
+
+const logoFormData = (logo: File) => {
+  const formData = new FormData()
+  formData.append('logo', logo)
+  return formData
+}
 
 // Landscapes list their organizations by name, so organization changes refetch them too.
 const useInvalidateOrganizations = () => {
@@ -98,8 +139,12 @@ const useInvalidateOrganizations = () => {
 export function useCreateOrganization() {
   const invalidate = useInvalidateOrganizations()
   return useMutation({
-    mutationFn: (organization: OrganizationInput) =>
-      api.post<Organization>('/organizations', organization),
+    // With the logo in the same request, a rejected logo creates no organization.
+    mutationFn: (organization: NewOrganizationInput) =>
+      api.post<Organization>(
+        '/organizations',
+        organization.logo ? organizationFormData(organization) : organization
+      ),
     onSuccess: invalidate
   })
 }
@@ -107,8 +152,17 @@ export function useCreateOrganization() {
 export function useUpdateOrganization(organizationId: OrganizationId) {
   const invalidate = useInvalidateOrganizations()
   return useMutation({
-    mutationFn: (organization: OrganizationInput) =>
-      api.patch<Organization>(`/organizations/${organizationId}`, organization),
+    mutationFn: async ({ logo, removeLogo, ...organization }: OrganizationUpdateInput) => {
+      const updated = await api.patch<Organization>(
+        `/organizations/${organizationId}`,
+        organization
+      )
+      if (logo) {
+        return api.put<Organization>(`/organizations/${organizationId}/logo`, logoFormData(logo))
+      }
+      if (removeLogo) return api.delete<Organization>(`/organizations/${organizationId}/logo`)
+      return updated
+    },
     onSuccess: invalidate
   })
 }

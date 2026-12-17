@@ -40,7 +40,13 @@ const calls = (method: string) =>
     .map(([url, init]): Call => ({
       method: init?.method ?? 'GET',
       path: new URL(url).pathname + new URL(url).search,
-      body: init?.body ? JSON.parse(String(init.body)) : undefined
+      // Multipart bodies (file uploads) are kept as FormData.
+      body:
+        init?.body instanceof FormData
+          ? init.body
+          : init?.body
+            ? JSON.parse(String(init.body))
+            : undefined
     }))
     .filter((call) => call.method === method)
 
@@ -148,10 +154,39 @@ describe('Organizations', () => {
 
     expect(await screen.findByText('Second page org')).toBeInTheDocument()
     expect(screen.getByText('First page org')).toBeInTheDocument()
-    expect(calls('GET').filter(({ path }) => path.startsWith('/organizations'))).toHaveLength(2)
+    expect(calls('GET').filter(({ path }) => path.startsWith('/organizations?'))).toHaveLength(2)
   })
 
-  it('downloads the picked organization’s data and lets only admins manage users', async () => {
+  it('suggests organizations from the API, apart from the other organizations', async () => {
+    responses['/organizations'] = organizationsPage([
+      { id: 4, organization_name: 'Your org', role: 'org-user' },
+      { id: 5, organization_name: 'Suggested org' },
+      { id: 6, organization_name: 'Other org' }
+    ])
+    responses['/organizations/suggested'] = [{ id: 5, organization_name: 'Suggested org' }]
+    renderView(<Organizations />)
+    const pageLanguage = language.pages.organizations
+
+    const suggested = await screen.findByRole('region', {
+      name: pageLanguage.titleSuggestedOrganizations
+    })
+    expect(within(suggested).getByText('Suggested org')).toBeInTheDocument()
+    // Listed once, under the suggestions.
+    expect(screen.getAllByText('Suggested org')).toHaveLength(1)
+    expect(screen.getByText('Other org')).toBeInTheDocument()
+  })
+
+  it('shows no suggestions section when the API suggests none', async () => {
+    responses['/organizations'] = organizationsPage([{ id: 6, organization_name: 'Other org' }])
+    renderView(<Organizations />)
+
+    expect(await screen.findByText('Other org')).toBeInTheDocument()
+    expect(
+      screen.queryByText(language.pages.organizations.titleSuggestedOrganizations)
+    ).not.toBeInTheDocument()
+  })
+
+  it('downloads the picked organization’s data and lets only admins edit it and manage users', async () => {
     const user = userEvent.setup()
     responses['/organizations'] = organizationsPage([
       { id: 4, organization_name: 'Admin org', role: 'org-admin' },
@@ -168,6 +203,13 @@ describe('Organizations', () => {
     expect(
       within(adminOrg).getByRole('link', { name: language.pages.organizations.manageUsers })
     ).toHaveAttribute('href', '/organizations/4/users')
+    expect(within(adminOrg).getByRole('link', { name: language.buttons.edit })).toHaveAttribute(
+      'href',
+      '/organizations/4/edit'
+    )
+    expect(
+      within(memberOrg).queryByRole('link', { name: language.buttons.edit })
+    ).not.toBeInTheDocument()
 
     await user.click(
       within(memberOrg).getByRole('button', {
@@ -233,57 +275,239 @@ describe('Organizations', () => {
 })
 
 describe('OrganizationForm', () => {
+  const formLanguage = language.pages.organizationForm
+  const png = () => new File(['png'], 'logo.png', { type: 'image/png' })
+
   beforeEach(() => {
     responses['/countries'] = [
       { location_id: 'kenya', iso: 'KEN', name: 'Kenya', region: 'Africa' },
+      { location_id: 'ghana', iso: 'GHA', name: 'Ghana', region: 'Africa' },
       { location_id: 'spain', iso: 'ESP', name: 'Spain', region: 'Europe' }
     ]
+    responses['/regions'] = ['Africa', 'Europe']
+    // jsdom has no object URLs; the logo preview needs one.
+    URL.createObjectURL = vi.fn<(file: Blob) => string>(() => 'blob:logo')
+    URL.revokeObjectURL = vi.fn<(url: string) => void>()
   })
 
-  it('creates an organization with its name and countries', async () => {
+  const pick = async (user: ReturnType<typeof userEvent.setup>, field: RegExp, option: string) => {
+    await user.click(screen.getByRole('combobox', { name: field }))
+    await user.click(await screen.findByRole('option', { name: option }))
+    await user.keyboard('{Escape}')
+  }
+
+  const fillRequired = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.type(screen.getByLabelText(/^Organization name/), 'test organ2')
+    await pick(user, /^Region/, 'Africa')
+    await pick(user, /^Countries/, 'Kenya')
+    await user.click(screen.getByRole('checkbox', { name: formLanguage.labelAdminAcknowledgement }))
+  }
+
+  const submit = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole('button', { name: language.buttons.submit }))
+
+  it('creates an organization with its countries, GMA membership and the admin’s consent', async () => {
     const user = userEvent.setup()
     responses['POST /organizations'] = { id: 5, organization_name: 'test organ2' }
     renderView(<OrganizationForm />)
 
-    await user.type(screen.getByLabelText(/^Name/), 'test organ2')
-    await user.click(screen.getByRole('combobox', { name: /^countries/ }))
-    await user.click(await screen.findByRole('option', { name: 'Kenya' }))
-    await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('button', { name: language.buttons.submit }))
+    await fillRequired(user)
+    expect(
+      screen.getByRole('radio', { name: formLanguage.gmaMembershipOptions.none })
+    ).toBeChecked()
+    await user.click(screen.getByRole('radio', { name: formLanguage.gmaMembershipOptions.member }))
+    await submit(user)
 
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/organizations'))
     expect(calls('POST')).toEqual([
       {
         method: 'POST',
         path: '/organizations',
-        body: { organization_name: 'test organ2', country_location_ids: ['kenya'] }
+        body: {
+          organization_name: 'test organ2',
+          country_location_ids: ['kenya'],
+          gma_membership: 'member',
+          admin_name_acknowledged: true
+        }
       }
     ])
   })
 
-  it('asks for a country before saving', async () => {
+  it('offers only the countries of the picked regions, and drops them with their region', async () => {
     const user = userEvent.setup()
     renderView(<OrganizationForm />)
 
-    await user.type(screen.getByLabelText(/^Name/), 'test organ2')
-    await user.click(screen.getByRole('button', { name: language.buttons.submit }))
+    expect(screen.getByRole('combobox', { name: /^Countries/ })).toBeDisabled()
+    await pick(user, /^Region/, 'Africa')
+    await user.click(screen.getByRole('combobox', { name: /^Countries/ }))
+    expect(await screen.findByRole('option', { name: 'Ghana' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Spain' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('option', { name: 'Kenya' }))
+    await user.keyboard('{Escape}')
 
+    await user.click(screen.getByRole('button', { name: 'Remove Africa' }))
+    expect(screen.queryByRole('button', { name: 'Remove Kenya' })).not.toBeInTheDocument()
+  })
+
+  it('asks for a region, a country and the admin’s consent before saving', async () => {
+    const user = userEvent.setup()
+    renderView(<OrganizationForm />)
+
+    await user.type(screen.getByLabelText(/^Organization name/), 'test organ2')
+    await submit(user)
+
+    expect(await screen.findByText(formLanguage.validation.regionsRequired)).toBeInTheDocument()
+    expect(screen.getByText(formLanguage.validation.countriesRequired)).toBeInTheDocument()
     expect(
-      await screen.findByText(language.pages.organizationForm.validation.countriesRequired)
+      screen.getByText(formLanguage.validation.adminAcknowledgementRequired)
     ).toBeInTheDocument()
     expect(calls('POST')).toEqual([])
   })
 
-  it('loads the countries of the organization being edited', async () => {
-    params = { organizationId: '4' }
-    responses['/organizations/4'] = {
-      id: 4,
-      organization_name: 'Admin org',
-      countries: [{ location_id: 'spain', iso: 'ESP', name: 'Spain' }]
-    }
+  it('asks for the chapter name of a national chapter', async () => {
+    const user = userEvent.setup()
+    responses['POST /organizations'] = { id: 5, organization_name: 'test organ2' }
     renderView(<OrganizationForm />)
 
-    expect(await screen.findByRole('button', { name: 'Remove Spain' })).toBeInTheDocument()
+    expect(screen.queryByLabelText(formLanguage.labelChapterName)).not.toBeInTheDocument()
+    await fillRequired(user)
+    await user.click(
+      screen.getByRole('radio', { name: formLanguage.gmaMembershipOptions.national_chapter })
+    )
+    await user.type(screen.getByLabelText(formLanguage.labelChapterName), 'GMA Kenya')
+    await submit(user)
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/organizations'))
+    expect(calls('POST')[0]?.body).toEqual(
+      expect.objectContaining({ gma_membership: 'national_chapter', gma_chapter_name: 'GMA Kenya' })
+    )
+  })
+
+  it('sends the logo with the new organization, after showing it', async () => {
+    const user = userEvent.setup()
+    responses['POST /organizations'] = { id: 5, organization_name: 'test organ2' }
+    renderView(<OrganizationForm />)
+
+    await fillRequired(user)
+    await user.upload(screen.getByLabelText(formLanguage.labelLogo), png())
+    expect(await screen.findByText('logo.png')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: formLanguage.logoPreview })).toHaveAttribute(
+      'src',
+      'blob:logo'
+    )
+    await submit(user)
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/organizations'))
+    const [{ body }] = calls('POST')
+    expect(body).toBeInstanceOf(FormData)
+    const formData = body as FormData
+    expect(formData.get('organization_name')).toBe('test organ2')
+    expect(formData.getAll('country_location_ids[]')).toEqual(['kenya'])
+    expect(formData.get('gma_membership')).toBe('none')
+    expect(formData.get('admin_name_acknowledged')).toBe('true')
+    expect((formData.get('logo') as File).name).toBe('logo.png')
+  })
+
+  it('refuses a logo in another format', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    renderView(<OrganizationForm />)
+
+    await user.upload(
+      screen.getByLabelText(formLanguage.labelLogo),
+      new File(['gif'], 'logo.gif', { type: 'image/gif' })
+    )
+
+    expect(await screen.findByText(formLanguage.validation.logoType)).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: formLanguage.logoPreview })).not.toBeInTheDocument()
+  })
+
+  describe('editing', () => {
+    beforeEach(() => {
+      params = { organizationId: '4' }
+      responses['/organizations'] = organizationsPage([
+        { id: 4, organization_name: 'Admin org', role: 'org-admin' }
+      ])
+      responses['/organizations/4'] = {
+        id: 4,
+        organization_name: 'Admin org',
+        countries: [{ location_id: 'spain', iso: 'ESP', name: 'Spain' }],
+        regions: ['Europe'],
+        gma_membership: 'national_chapter',
+        gma_chapter_name: 'GMA Spain',
+        logo_url: 'https://api.example.org/logo.png'
+      }
+    })
+
+    it('loads the organization, without asking for the admin’s consent again', async () => {
+      renderView(<OrganizationForm />)
+
+      expect(await screen.findByRole('button', { name: 'Remove Spain' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Remove Europe' })).toBeInTheDocument()
+      expect(
+        screen.getByRole('radio', { name: formLanguage.gmaMembershipOptions.national_chapter })
+      ).toBeChecked()
+      expect(screen.getByLabelText(formLanguage.labelChapterName)).toHaveValue('GMA Spain')
+      expect(screen.getByRole('img', { name: formLanguage.logoPreview })).toHaveAttribute(
+        'src',
+        'https://api.example.org/logo.png'
+      )
+      expect(
+        screen.queryByRole('checkbox', { name: formLanguage.labelAdminAcknowledgement })
+      ).not.toBeInTheDocument()
+    })
+
+    it('only lets the organization’s admins edit it', async () => {
+      responses['/organizations'] = organizationsPage([
+        { id: 4, organization_name: 'Admin org', role: 'org-user' }
+      ])
+      renderView(<OrganizationForm />)
+
+      expect(await screen.findByText(formLanguage.notAllowed)).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: language.buttons.submit })
+      ).not.toBeInTheDocument()
+    })
+
+    it('uploads a new logo after saving the organization', async () => {
+      const user = userEvent.setup()
+      responses['PUT /organizations/4/logo'] = { id: 4, organization_name: 'Admin org' }
+      renderView(<OrganizationForm />)
+
+      await screen.findByRole('button', { name: 'Remove Spain' })
+      await user.upload(screen.getByLabelText(formLanguage.labelLogo), png())
+      await submit(user)
+
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith('/organizations'))
+      expect(calls('PATCH')).toEqual([
+        {
+          method: 'PATCH',
+          path: '/organizations/4',
+          body: {
+            organization_name: 'Admin org',
+            country_location_ids: ['spain'],
+            gma_membership: 'national_chapter',
+            gma_chapter_name: 'GMA Spain'
+          }
+        }
+      ])
+      const [{ path, body }] = calls('PUT')
+      expect(path).toBe('/organizations/4/logo')
+      expect(((body as FormData).get('logo') as File).name).toBe('logo.png')
+    })
+
+    it('removes the logo on submit, not before', async () => {
+      const user = userEvent.setup()
+      responses['DELETE /organizations/4/logo'] = { id: 4, organization_name: 'Admin org' }
+      renderView(<OrganizationForm />)
+
+      await user.click(await screen.findByRole('button', { name: formLanguage.removeLogo }))
+      expect(screen.queryByRole('img', { name: formLanguage.logoPreview })).not.toBeInTheDocument()
+      expect(calls('DELETE')).toEqual([])
+      await submit(user)
+
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith('/organizations'))
+      expect(calls('DELETE').map(({ path }) => path)).toEqual(['/organizations/4/logo'])
+    })
   })
 })
 

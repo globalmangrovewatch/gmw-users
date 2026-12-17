@@ -5,9 +5,15 @@ import { cn } from '@/lib/cn'
 // Form layout pieces, ported from the old emotion forms with the same sizes.
 // The old spacing step was 5px; the old desktop breakpoint is 599px.
 
-/** Classes of a question label: sticks under the header and section nav while its question scrolls. */
-const stickyFormLabelClassName =
-  'sticky top-[calc(var(--spacing-header)+var(--spacing-section-nav))] z-2 mb-2 block border-b border-[#009b93] bg-inherit py-3.75 text-base font-bold text-text max-[599px]:top-header'
+/** Classes of a question label: bold, over a teal rule. */
+const formQuestionLabelClassName =
+  'mb-2 block border-b border-[#009b93] bg-inherit py-3.75 text-base font-bold text-text'
+
+/** Classes of a question label that sticks under the header and section nav while its question scrolls. */
+const stickyFormLabelClassName = cn(
+  formQuestionLabelClassName,
+  'sticky top-[calc(var(--spacing-header)+var(--spacing-section-nav))] z-2 max-[599px]:top-header'
+)
 
 function StickyFormLabel({ className, ...props }: ComponentProps<'label'>) {
   return (
@@ -64,6 +70,7 @@ function TabularButtonsDiv({ className, ...props }: ComponentProps<'div'>) {
 export {
   FormLayout,
   FormPageHeader,
+  formQuestionLabelClassName,
   FormQuestionDiv,
   NestedQuestion,
   StickyFormLabel,
