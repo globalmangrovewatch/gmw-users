@@ -139,6 +139,9 @@ const pages = {
     downloadSites: 'Download Data',
     lastUpdated: 'Last updated',
     newSiteButton: 'New Site',
+    noSites: 'There are no sites yet.',
+    noTrainingSites:
+      'There are no training sites yet. Sites you create in the training environment will appear here.',
     publicData: 'Public Data',
     title: 'Sites'
   },

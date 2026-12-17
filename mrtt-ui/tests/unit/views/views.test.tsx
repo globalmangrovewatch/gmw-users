@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 
 import language from '@/language'
+import { setTrainingMode } from '@/lib/trainingMode'
 import LandscapeForm from '@/views/LandscapeForm'
 import Landscapes from '@/views/Landscapes'
 import ManageOrganizationUsers from '@/views/ManageOrganizationUsers'
@@ -110,6 +111,24 @@ describe('Sites', () => {
     expect(calls('GET').map(({ path }) => path)).toContain(
       '/report/answers_as_xlsx?public_only=true'
     )
+  })
+
+  it('says there are no sites when the list is empty', async () => {
+    renderView(<Sites />)
+    expect(await screen.findByText(language.pages.sites.noSites)).toBeInTheDocument()
+  })
+
+  it('says there are no training sites when training mode has none', async () => {
+    setTrainingMode(true)
+    try {
+      // Real sites from the training API are filtered out in training mode.
+      responses['/sites'] = [{ id: 1, site_name: 'Real', training: false }]
+      renderView(<Sites />)
+      expect(await screen.findByText(language.pages.sites.noTrainingSites)).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /Real/ })).not.toBeInTheDocument()
+    } finally {
+      setTrainingMode(false)
+    }
   })
 })
 

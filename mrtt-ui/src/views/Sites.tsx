@@ -20,6 +20,7 @@ import {
 import { useLoadErrorToast } from '@/hooks/useLoadErrorToast'
 import language from '@/language'
 import { saveBlob } from '@/lib/download'
+import { useTrainingMode } from '@/lib/trainingMode'
 import { downloadAllSitesReport, siteQueries } from '@/queries/sites'
 import type { Site } from '@/types/api'
 
@@ -44,6 +45,7 @@ const formatDate = (date: string) =>
 function Sites() {
   const { data: sites = [], isPending, error } = useQuery(siteQueries.list())
   useLoadErrorToast(error)
+  const isTraining = useTrainingMode()
 
   const handleDownload = (publicOnly: boolean) => {
     downloadAllSitesReport(publicOnly)
@@ -64,19 +66,23 @@ function Sites() {
           </LinkLooksLikeButtonPrimary>
         </ButtonContainer>
       </TitleAndActionContainer>
-      <div className='flex flex-col'>
-        {sortSites(sites).map(({ site_name, landscape_name, id, section_last_updated }) => (
-          <LinkCard key={id} href={`/sites/${id}/overview`}>
-            <ItemTitle>{site_name}</ItemTitle>
-            <ItemSubTitle>{landscape_name}</ItemSubTitle>
-            {section_last_updated ? (
-              <p>
-                {pageLanguage.lastUpdated}: {formatDate(section_last_updated)}
-              </p>
-            ) : null}
-          </LinkCard>
-        ))}
-      </div>
+      {sites.length ? (
+        <div className='flex flex-col'>
+          {sortSites(sites).map(({ site_name, landscape_name, id, section_last_updated }) => (
+            <LinkCard key={id} href={`/sites/${id}/overview`}>
+              <ItemTitle>{site_name}</ItemTitle>
+              <ItemSubTitle>{landscape_name}</ItemSubTitle>
+              {section_last_updated ? (
+                <p>
+                  {pageLanguage.lastUpdated}: {formatDate(section_last_updated)}
+                </p>
+              ) : null}
+            </LinkCard>
+          ))}
+        </div>
+      ) : (
+        <p>{isTraining ? pageLanguage.noTrainingSites : pageLanguage.noSites}</p>
+      )}
     </ContentWrapper>
   )
 }
