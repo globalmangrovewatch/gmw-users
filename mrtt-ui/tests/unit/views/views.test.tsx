@@ -186,6 +186,59 @@ describe('Organizations', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('lists the admins of organizations the user can ask to join', async () => {
+    responses['/organizations'] = organizationsPage([
+      { id: 6, organization_name: 'Other org', admins: [{ name: 'Ana' }, { name: 'Ben' }] }
+    ])
+    renderView(<Organizations />)
+
+    const row = (await screen.findByText('Other org')).closest('li')!
+    expect(within(row).getByText('Ana | Ben')).toBeInTheDocument()
+  })
+
+  it('asks to join an organization and then shows the request as pending', async () => {
+    const user = userEvent.setup()
+    const pageLanguage = language.pages.organizations
+    responses['/organizations'] = organizationsPage([{ id: 6, organization_name: 'Other org' }])
+    renderView(<Organizations />)
+
+    const request = await screen.findByRole('button', {
+      name: pageLanguage.requestToJoin('Other org')
+    })
+    expect(screen.queryByText(pageLanguage.joinRequested)).not.toBeInTheDocument()
+    responses['/users/current_user/join_requests'] = [
+      { id: 1, organization_id: 6, organization_name: 'Other org', status: 'pending' }
+    ]
+    await user.click(request)
+
+    expect(await screen.findByText(pageLanguage.joinRequested)).toBeInTheDocument()
+    expect(calls('POST').map(({ path }) => path)).toEqual(['/organizations/6/join_requests'])
+    expect(
+      screen.getByRole('button', { name: pageLanguage.joinRequestedLabel('Other org') })
+    ).toBeDisabled()
+  })
+
+  it('lets the user ask again once a request was rejected', async () => {
+    const pageLanguage = language.pages.organizations
+    responses['/organizations'] = organizationsPage([
+      { id: 5, organization_name: 'Pending org' },
+      { id: 6, organization_name: 'Rejected org' }
+    ])
+    responses['/users/current_user/join_requests'] = [
+      { id: 1, organization_id: 5, organization_name: 'Pending org', status: 'pending' },
+      { id: 2, organization_id: 6, organization_name: 'Rejected org', status: 'rejected' }
+    ]
+    renderView(<Organizations />)
+
+    expect(
+      await screen.findByRole('button', { name: pageLanguage.joinRequestedLabel('Pending org') })
+    ).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: pageLanguage.requestToJoin('Rejected org') })
+    ).toBeEnabled()
+    expect(screen.getAllByText(pageLanguage.joinRequested)).toHaveLength(1)
+  })
+
   it('downloads the picked organization’s data and lets only admins edit it and manage users', async () => {
     const user = userEvent.setup()
     responses['/organizations'] = organizationsPage([

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 
 import DownloadDataMenu from '@/components/DownloadDataMenu'
 import LoadingIndicator from '@/components/LoadingIndicator'
+import OrganizationListRow from '@/components/OrganizationListRow'
 import { Combobox } from '@/components/ui/combobox'
 import { Input } from '@/components/ui/input'
 import {
@@ -31,10 +32,12 @@ import { saveBlob } from '@/lib/download'
 import {
   countryQueries,
   downloadOrganizationReport,
+  joinRequestQueries,
   organizationQueries,
-  regionQueries
+  regionQueries,
+  useRequestToJoinOrganization
 } from '@/queries/organizations'
-import type { Id } from '@/types/api'
+import type { Id, Organization } from '@/types/api'
 
 const pageLanguage = language.pages.organizations
 
@@ -76,6 +79,13 @@ function Organizations() {
   const { data: suggestedOrganizations = [] } = useQuery(organizationQueries.suggested())
   const { data: regions = [] } = useQuery(regionQueries.list())
   const { data: countries = [] } = useQuery(countryQueries.list())
+  const { data: joinRequests = [] } = useQuery(joinRequestQueries.mine())
+  const requestToJoin = useRequestToJoinOrganization()
+  const requestedIds = new Set(
+    joinRequests
+      .filter(({ status }) => status === 'pending')
+      .map(({ organization_id }) => organization_id)
+  )
   const yourOrganizations = organizations.filter((organization) => organization.role)
   // Suggestions are for browsing, so they hide while searching or filtering. Shown, they are left
   // out of the other organizations, so none is listed twice.
@@ -83,6 +93,20 @@ function Organizations() {
   const suggestedIds = new Set(suggestions.map(({ id }) => id))
   const otherOrganizations = organizations.filter(
     (organization) => !organization.role && !suggestedIds.has(organization.id)
+  )
+
+  const renderOrganizationRow = (organization: Organization) => (
+    <OrganizationListRow
+      key={organization.id}
+      organization={organization}
+      isJoinRequested={requestedIds.has(organization.id)}
+      isRequesting={requestToJoin.isPending && requestToJoin.variables === organization.id}
+      onRequestToJoin={() =>
+        requestToJoin.mutate(organization.id, {
+          onError: () => toast.error(language.error.submit)
+        })
+      }
+    />
   )
 
   if (isPending) return <LoadingIndicator />
@@ -154,21 +178,13 @@ function Organizations() {
         {suggestions.length ? (
           <section aria-labelledby='suggested-organizations'>
             <H2 id='suggested-organizations'>{pageLanguage.titleSuggestedOrganizations}</H2>
-            <UlAlternating>
-              {suggestions.map(({ id, organization_name }) => (
-                <li key={id}>{organization_name}</li>
-              ))}
-            </UlAlternating>
+            <UlAlternating>{suggestions.map(renderOrganizationRow)}</UlAlternating>
           </section>
         ) : null}
 
         <H2>{pageLanguage.titleOtherOrganizations}</H2>
         {otherOrganizations.length ? (
-          <UlAlternating>
-            {otherOrganizations.map(({ id, organization_name }) => (
-              <li key={id}>{organization_name}</li>
-            ))}
-          </UlAlternating>
+          <UlAlternating>{otherOrganizations.map(renderOrganizationRow)}</UlAlternating>
         ) : (
           <p>{isFiltered ? pageLanguage.noMatches : pageLanguage.noOtherOrganizations}</p>
         )}

@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
-import type { Country, GmaMembership, Id, Organization, Page } from '@/types/api'
+import type { Country, GmaMembership, Id, JoinRequest, Organization, Page } from '@/types/api'
 import { landscapeKeys } from './landscapes'
 
 type OrganizationId = Id | string
@@ -164,6 +164,30 @@ export function useUpdateOrganization(organizationId: OrganizationId) {
       return updated
     },
     onSuccess: invalidate
+  })
+}
+
+export const joinRequestKeys = {
+  mine: () => ['join-requests', 'mine'] as const
+}
+
+// The user's own requests to join organizations, newest first. Admins review them without seeing
+// the requester's contact details.
+export const joinRequestQueries = {
+  mine: () =>
+    queryOptions({
+      queryKey: joinRequestKeys.mine(),
+      queryFn: ({ signal }) =>
+        api.get<JoinRequest[]>('/users/current_user/join_requests', { signal })
+    })
+}
+
+export function useRequestToJoinOrganization() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (organizationId: OrganizationId) =>
+      api.post<JoinRequest>(`/organizations/${organizationId}/join_requests`, {}),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: joinRequestKeys.mine() })
   })
 }
 
