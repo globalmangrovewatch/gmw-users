@@ -110,8 +110,7 @@ const pages = {
   organizations: {
     allData: 'All Data',
     downloadOrganizationSites: 'Download Data',
-    filterCountry: 'Country',
-    filterRegion: 'Region',
+    filterCountry: 'Region',
     joinRequested: 'Join requested.',
     joinRequestedDetails:
       'Admins can approve or reject join requests. No contact information is shared.',

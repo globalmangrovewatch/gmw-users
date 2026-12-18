@@ -34,7 +34,6 @@ import {
   downloadOrganizationReport,
   joinRequestQueries,
   organizationQueries,
-  regionQueries,
   useRequestToJoinOrganization
 } from '@/queries/organizations'
 import type { Id, Organization } from '@/types/api'
@@ -61,23 +60,21 @@ const useDebouncedValue = <T,>(value: T, delay: number) => {
 
 function Organizations() {
   const [search, setSearch] = useState('')
-  const [region, setRegion] = useState<string | null>(null)
   const [country, setCountry] = useState<string | null>(null)
   const q = useDebouncedValue(search, SEARCH_DELAY_MS)
-  const isFiltered = Boolean(q.trim() || region || country)
+  const isFiltered = Boolean(q.trim() || country)
 
   const {
     data: organizations = [],
     isPending,
     error
   } = useQuery({
-    ...organizationQueries.list({ q, region: region ?? undefined, country: country ?? undefined }),
+    ...organizationQueries.list({ q, country: country ?? undefined }),
     // Keep showing the last results while the next filter loads, instead of a blank page.
     placeholderData: keepPreviousData
   })
   useLoadErrorToast(error)
   const { data: suggestedOrganizations = [] } = useQuery(organizationQueries.suggested())
-  const { data: regions = [] } = useQuery(regionQueries.list())
   const { data: countries = [] } = useQuery(countryQueries.list())
   const { data: joinRequests = [] } = useQuery(joinRequestQueries.mine())
   const requestToJoin = useRequestToJoinOrganization()
@@ -127,13 +124,6 @@ function Organizations() {
             onChange={(event) => setSearch(event.target.value)}
             placeholder={pageLanguage.searchPlaceholder}
             aria-label={pageLanguage.searchPlaceholder}
-          />
-          <Combobox
-            options={regions.map((name) => ({ label: name, value: name }))}
-            value={region}
-            onChange={setRegion}
-            placeholder={pageLanguage.filterRegion}
-            aria-label={pageLanguage.filterRegion}
           />
           <Combobox
             options={countries.map(({ name, iso }) => ({ label: name, value: iso }))}

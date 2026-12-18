@@ -278,9 +278,8 @@ describe('Organizations', () => {
     expect(screen.getByText('Other org')).toBeInTheDocument()
   })
 
-  it('searches organizations by name and filters them by region and country', async () => {
+  it('searches organizations by name and filters them by country', async () => {
     const user = userEvent.setup()
-    responses['/regions'] = ['Africa', 'Europe']
     responses['/countries'] = [
       { location_id: 'kenya', iso: 'KEN', name: 'Kenya', region: 'Africa' },
       { location_id: 'spain', iso: 'ESP', name: 'Spain', region: 'Europe' }
@@ -292,11 +291,7 @@ describe('Organizations', () => {
     responses['/organizations?page=1&per_page=100&q=mang'] = organizationsPage([
       { id: 4, organization_name: 'Mangrove trust' }
     ])
-    responses['/organizations?page=1&per_page=100&q=mang&region=Africa'] = organizationsPage([
-      { id: 4, organization_name: 'Mangrove trust' }
-    ])
-    responses['/organizations?page=1&per_page=100&q=mang&region=Africa&country=ESP'] =
-      organizationsPage([])
+    responses['/organizations?page=1&per_page=100&q=mang&country=ESP'] = organizationsPage([])
     renderView(<Organizations />)
     const pageLanguage = language.pages.organizations
 
@@ -310,19 +305,11 @@ describe('Organizations', () => {
       calls('GET').filter(({ path }) => path.startsWith('/organizations?page=1&per_page=100&q='))
     ).toHaveLength(1)
 
-    await user.click(screen.getByRole('combobox', { name: pageLanguage.filterRegion }))
-    await user.click(await screen.findByRole('option', { name: 'Africa' }))
-    await waitFor(() =>
-      expect(calls('GET').map(({ path }) => path)).toContain(
-        '/organizations?page=1&per_page=100&q=mang&region=Africa'
-      )
-    )
-
     await user.click(screen.getByRole('combobox', { name: pageLanguage.filterCountry }))
     await user.click(await screen.findByRole('option', { name: 'Spain' }))
     expect(await screen.findAllByText(pageLanguage.noMatches)).toHaveLength(2)
     expect(calls('GET').map(({ path }) => path)).toContain(
-      '/organizations?page=1&per_page=100&q=mang&region=Africa&country=ESP'
+      '/organizations?page=1&per_page=100&q=mang&country=ESP'
     )
   })
 })

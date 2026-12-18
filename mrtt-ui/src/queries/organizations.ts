@@ -8,12 +8,11 @@ type OrganizationId = Id | string
 
 /**
  * Filters /organizations accepts. All are case-insensitive; results are always A to Z.
- * `q` matches part of the name, `region` is an M49 region name (see /regions) and
- * `country` a country's ISO3 code.
+ * `q` matches part of the name and `country` is a country's ISO3 code.
  */
-export type OrganizationFilters = { q?: string; region?: string; country?: string }
+export type OrganizationFilters = { q?: string; country?: string }
 
-const FILTER_KEYS = ['q', 'region', 'country'] as const satisfies (keyof OrganizationFilters)[]
+const FILTER_KEYS = ['q', 'country'] as const satisfies (keyof OrganizationFilters)[]
 
 // Trimmed, without empty values, so '' and '  ' share the unfiltered cache entry.
 export const cleanOrganizationFilters = (filters: OrganizationFilters = {}): OrganizationFilters =>
@@ -96,16 +95,6 @@ export const worldCountryQueries = {
           .map(({ cca3, name }) => ({ iso: cca3, name: name.common }))
           .sort((a, b) => a.name.localeCompare(b.name))
       },
-      staleTime: Infinity
-    })
-}
-
-// The M49 regions organizations can be filtered by, e.g. 'Africa'.
-export const regionQueries = {
-  list: () =>
-    queryOptions({
-      queryKey: ['regions'] as const,
-      queryFn: ({ signal }) => api.get<string[]>('/regions', { signal }),
       staleTime: Infinity
     })
 }

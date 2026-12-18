@@ -9,9 +9,9 @@ describe('organization filters', () => {
     expect(organizationsPath({}, 1)).toBe('/organizations?page=1&per_page=100')
   })
 
-  it('adds trimmed name, region and country filters', () => {
-    expect(organizationsPath({ q: ' mang ', region: 'Africa', country: 'KEN' }, 2)).toBe(
-      '/organizations?page=2&per_page=100&q=mang&region=Africa&country=KEN'
+  it('adds trimmed name and country filters', () => {
+    expect(organizationsPath({ q: ' mang ', country: 'KEN' }, 2)).toBe(
+      '/organizations?page=2&per_page=100&q=mang&country=KEN'
     )
   })
 
@@ -22,7 +22,7 @@ describe('organization filters', () => {
   })
 
   it('drops empty and blank filters', () => {
-    expect(cleanOrganizationFilters({ q: '  ', region: '', country: undefined })).toEqual({})
+    expect(cleanOrganizationFilters({ q: '  ', country: undefined })).toEqual({})
   })
 
   it('gives blank and missing filters the same cache key', () => {
