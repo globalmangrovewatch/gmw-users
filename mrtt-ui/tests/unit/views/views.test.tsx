@@ -186,6 +186,59 @@ describe('Organizations', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('lists the admins of organizations the user can ask to join', async () => {
+    responses['/organizations'] = organizationsPage([
+      { id: 6, organization_name: 'Other org', admins: [{ name: 'Ana' }, { name: 'Ben' }] }
+    ])
+    renderView(<Organizations />)
+
+    const row = (await screen.findByText('Other org')).closest('li')!
+    expect(within(row).getByText('Ana | Ben')).toBeInTheDocument()
+  })
+
+  it('asks to join an organization and then shows the request as pending', async () => {
+    const user = userEvent.setup()
+    const pageLanguage = language.pages.organizations
+    responses['/organizations'] = organizationsPage([{ id: 6, organization_name: 'Other org' }])
+    renderView(<Organizations />)
+
+    const request = await screen.findByRole('button', {
+      name: pageLanguage.requestToJoin('Other org')
+    })
+    expect(screen.queryByText(pageLanguage.joinRequested)).not.toBeInTheDocument()
+    responses['/users/current_user/join_requests'] = [
+      { id: 1, organization_id: 6, organization_name: 'Other org', status: 'pending' }
+    ]
+    await user.click(request)
+
+    expect(await screen.findByText(pageLanguage.joinRequested)).toBeInTheDocument()
+    expect(calls('POST').map(({ path }) => path)).toEqual(['/organizations/6/join_requests'])
+    expect(
+      screen.getByRole('button', { name: pageLanguage.joinRequestedLabel('Other org') })
+    ).toBeDisabled()
+  })
+
+  it('lets the user ask again once a request was rejected', async () => {
+    const pageLanguage = language.pages.organizations
+    responses['/organizations'] = organizationsPage([
+      { id: 5, organization_name: 'Pending org' },
+      { id: 6, organization_name: 'Rejected org' }
+    ])
+    responses['/users/current_user/join_requests'] = [
+      { id: 1, organization_id: 5, organization_name: 'Pending org', status: 'pending' },
+      { id: 2, organization_id: 6, organization_name: 'Rejected org', status: 'rejected' }
+    ]
+    renderView(<Organizations />)
+
+    expect(
+      await screen.findByRole('button', { name: pageLanguage.joinRequestedLabel('Pending org') })
+    ).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: pageLanguage.requestToJoin('Rejected org') })
+    ).toBeEnabled()
+    expect(screen.getAllByText(pageLanguage.joinRequested)).toHaveLength(1)
+  })
+
   it('downloads the picked organization’s data and lets only admins edit it and manage users', async () => {
     const user = userEvent.setup()
     responses['/organizations'] = organizationsPage([
@@ -225,9 +278,8 @@ describe('Organizations', () => {
     expect(screen.getByText('Other org')).toBeInTheDocument()
   })
 
-  it('searches organizations by name and filters them by region and country', async () => {
+  it('searches organizations by name and filters them by country', async () => {
     const user = userEvent.setup()
-    responses['/regions'] = ['Africa', 'Europe']
     responses['/countries'] = [
       { location_id: 'kenya', iso: 'KEN', name: 'Kenya', region: 'Africa' },
       { location_id: 'spain', iso: 'ESP', name: 'Spain', region: 'Europe' }
@@ -239,11 +291,7 @@ describe('Organizations', () => {
     responses['/organizations?page=1&per_page=100&q=mang'] = organizationsPage([
       { id: 4, organization_name: 'Mangrove trust' }
     ])
-    responses['/organizations?page=1&per_page=100&q=mang&region=Africa'] = organizationsPage([
-      { id: 4, organization_name: 'Mangrove trust' }
-    ])
-    responses['/organizations?page=1&per_page=100&q=mang&region=Africa&country=ESP'] =
-      organizationsPage([])
+    responses['/organizations?page=1&per_page=100&q=mang&country=ESP'] = organizationsPage([])
     renderView(<Organizations />)
     const pageLanguage = language.pages.organizations
 
@@ -257,19 +305,11 @@ describe('Organizations', () => {
       calls('GET').filter(({ path }) => path.startsWith('/organizations?page=1&per_page=100&q='))
     ).toHaveLength(1)
 
-    await user.click(screen.getByRole('combobox', { name: pageLanguage.filterRegion }))
-    await user.click(await screen.findByRole('option', { name: 'Africa' }))
-    await waitFor(() =>
-      expect(calls('GET').map(({ path }) => path)).toContain(
-        '/organizations?page=1&per_page=100&q=mang&region=Africa'
-      )
-    )
-
     await user.click(screen.getByRole('combobox', { name: pageLanguage.filterCountry }))
     await user.click(await screen.findByRole('option', { name: 'Spain' }))
     expect(await screen.findAllByText(pageLanguage.noMatches)).toHaveLength(2)
     expect(calls('GET').map(({ path }) => path)).toContain(
-      '/organizations?page=1&per_page=100&q=mang&region=Africa&country=ESP'
+      '/organizations?page=1&per_page=100&q=mang&country=ESP'
     )
   })
 })
@@ -284,7 +324,6 @@ describe('OrganizationForm', () => {
       { location_id: 'ghana', iso: 'GHA', name: 'Ghana', region: 'Africa' },
       { location_id: 'spain', iso: 'ESP', name: 'Spain', region: 'Europe' }
     ]
-    responses['/regions'] = ['Africa', 'Europe']
     // jsdom has no object URLs; the logo preview needs one.
     URL.createObjectURL = vi.fn<(file: Blob) => string>(() => 'blob:logo')
     URL.revokeObjectURL = vi.fn<(url: string) => void>()
@@ -298,8 +337,7 @@ describe('OrganizationForm', () => {
 
   const fillRequired = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.type(screen.getByLabelText(/^Organization name/), 'test organ2')
-    await pick(user, /^Region/, 'Africa')
-    await pick(user, /^Countries/, 'Kenya')
+    await pick(user, /^Region/, 'Kenya')
     await user.click(screen.getByRole('checkbox', { name: formLanguage.labelAdminAcknowledgement }))
   }
 
@@ -333,31 +371,39 @@ describe('OrganizationForm', () => {
     ])
   })
 
-  it('offers only the countries of the picked regions, and drops them with their region', async () => {
+  it('offers every country, whatever its region, and takes several', async () => {
     const user = userEvent.setup()
     renderView(<OrganizationForm />)
 
-    expect(screen.getByRole('combobox', { name: /^Countries/ })).toBeDisabled()
-    await pick(user, /^Region/, 'Africa')
-    await user.click(screen.getByRole('combobox', { name: /^Countries/ }))
-    expect(await screen.findByRole('option', { name: 'Ghana' })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: 'Spain' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('option', { name: 'Kenya' }))
-    await user.keyboard('{Escape}')
+    await pick(user, /^Region/, 'Kenya')
+    await pick(user, /^Region/, 'Spain')
 
-    await user.click(screen.getByRole('button', { name: 'Remove Africa' }))
-    expect(screen.queryByRole('button', { name: 'Remove Kenya' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove Kenya' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove Spain' })).toBeInTheDocument()
   })
 
-  it('asks for a region, a country and the admin’s consent before saving', async () => {
+  it('lists every country, but saves only the ones the API knows', async () => {
+    const user = userEvent.setup()
+    renderView(<OrganizationForm />)
+
+    await fillRequired(user)
+    await pick(user, /^Region/, 'Germany')
+    await submit(user)
+
+    expect(
+      await screen.findByText(formLanguage.validation.countriesNotSaved(['Germany']))
+    ).toBeInTheDocument()
+    expect(calls('POST')).toEqual([])
+  })
+
+  it('asks for a country and the admin’s consent before saving', async () => {
     const user = userEvent.setup()
     renderView(<OrganizationForm />)
 
     await user.type(screen.getByLabelText(/^Organization name/), 'test organ2')
     await submit(user)
 
-    expect(await screen.findByText(formLanguage.validation.regionsRequired)).toBeInTheDocument()
-    expect(screen.getByText(formLanguage.validation.countriesRequired)).toBeInTheDocument()
+    expect(await screen.findByText(formLanguage.validation.countriesRequired)).toBeInTheDocument()
     expect(
       screen.getByText(formLanguage.validation.adminAcknowledgementRequired)
     ).toBeInTheDocument()
@@ -442,7 +488,6 @@ describe('OrganizationForm', () => {
       renderView(<OrganizationForm />)
 
       expect(await screen.findByRole('button', { name: 'Remove Spain' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Remove Europe' })).toBeInTheDocument()
       expect(
         screen.getByRole('radio', { name: formLanguage.gmaMembershipOptions.national_chapter })
       ).toBeChecked()

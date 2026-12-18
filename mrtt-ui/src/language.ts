@@ -110,14 +110,18 @@ const pages = {
   organizations: {
     allData: 'All Data',
     downloadOrganizationSites: 'Download Data',
-    filterCountry: 'Country',
-    filterRegion: 'Region',
+    filterCountry: 'Region',
+    joinRequested: 'Join requested.',
+    joinRequestedDetails:
+      'Admins can approve or reject join requests. No contact information is shared.',
+    joinRequestedLabel: (name: string) => `Join requested for ${name}`,
     manageUsers: 'Manage users',
     newOrganizationButton: 'New Org',
     noOtherOrganizations: 'There are no other organizations',
     noMatches: 'No organizations match your search',
     noYourOrganizations: 'You dont have any organizations',
     publicData: 'Public Data',
+    requestToJoin: (name: string) => `Request to join ${name}`,
     searchPlaceholder: 'Search organizations',
     title: 'Organizations',
     titleOtherOrganizations: 'Other Organizations',
@@ -133,26 +137,25 @@ const pages = {
     labelAdminAcknowledgement:
       'I agree that my name is shown publicly as an admin of this organization',
     labelChapterName: 'National chapter name',
-    labelCountries: 'Countries',
+    labelCountries: 'Region',
     labelGmaMembership: 'GMA membership',
     labelLogo: 'Organization logo',
     labelName: 'Organization name',
-    labelRegions: 'Region',
     logoInstructions:
       'Click or drag and drop a file here. Accepted formats are .png, .jpeg, .webp and .svg',
     logoPreview: 'Organization logo',
     notAllowed: 'Only the admins of this organization can edit it.',
     organization: 'organization',
-    placeholderCountries: 'Country',
-    placeholderRegions: 'Region',
+    placeholderCountries: 'Region',
     removeLogo: 'Remove logo',
     titleEdit: 'Edit Organization',
     titleNew: 'New Organization',
     validation: {
       adminAcknowledgementRequired: 'Please agree to be shown as the organization’s admin',
       nameRequired: 'Please enter a name',
+      countriesNotSaved: (names: string[]) =>
+        `${names.join(', ')} can’t be saved yet. For now, only countries with mangroves can be saved.`,
       countriesRequired: 'Please select at least one country',
-      regionsRequired: 'Please select at least one region',
       logoType: 'The logo must be a .png, .jpeg, .webp or .svg file',
       logoSize: 'The logo must be 2 MB or smaller'
     }

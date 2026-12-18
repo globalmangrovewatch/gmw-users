@@ -57,9 +57,9 @@ const parseBody = async (response: Response) => {
 export function createClient({ baseUrl, auth = false, credentials }: ClientConfig) {
   const send = async (method: string, path: string, body?: unknown, options?: RequestOptions) => {
     // FormData (e.g. a file upload) is sent as multipart; the browser sets its Content-Type.
-    const isFormData = body instanceof FormData
+    const requestBody = body === undefined || body instanceof FormData ? body : JSON.stringify(body)
     const headers: Record<string, string> = { Accept: 'application/json' }
-    if (body !== undefined && !isFormData) headers['Content-Type'] = 'application/json'
+    if (typeof requestBody === 'string') headers['Content-Type'] = 'application/json'
     const token = auth ? getAuthToken() : null
     if (token) headers.Authorization = `Bearer ${token}`
 
@@ -67,7 +67,7 @@ export function createClient({ baseUrl, auth = false, credentials }: ClientConfi
       method,
       headers,
       credentials,
-      body: isFormData ? body : body === undefined ? undefined : JSON.stringify(body),
+      body: requestBody,
       signal: options?.signal
     })
 

@@ -1,19 +1,18 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
-import type { Country, GmaMembership, Id, Organization, Page } from '@/types/api'
+import type { Country, GmaMembership, Id, JoinRequest, Organization, Page } from '@/types/api'
 import { landscapeKeys } from './landscapes'
 
 type OrganizationId = Id | string
 
 /**
  * Filters /organizations accepts. All are case-insensitive; results are always A to Z.
- * `q` matches part of the name, `region` is an M49 region name (see /regions) and
- * `country` a country's ISO3 code.
+ * `q` matches part of the name and `country` is a country's ISO3 code.
  */
-export type OrganizationFilters = { q?: string; region?: string; country?: string }
+export type OrganizationFilters = { q?: string; country?: string }
 
-const FILTER_KEYS = ['q', 'region', 'country'] as const satisfies (keyof OrganizationFilters)[]
+const FILTER_KEYS = ['q', 'country'] as const satisfies (keyof OrganizationFilters)[]
 
 // Trimmed, without empty values, so '' and '  ' share the unfiltered cache entry.
 export const cleanOrganizationFilters = (filters: OrganizationFilters = {}): OrganizationFilters =>
@@ -82,12 +81,20 @@ export const countryQueries = {
     })
 }
 
-// The M49 regions organizations can be filtered by, e.g. 'Africa'.
-export const regionQueries = {
+export type WorldCountry = { iso: string; name: string }
+
+// Every country in the world (mledoze/countries), as ISO 3166-1 alpha-3 codes and English
+// names, A to Z. The data is large, so it loads in its own chunk, once.
+export const worldCountryQueries = {
   list: () =>
     queryOptions({
-      queryKey: ['regions'] as const,
-      queryFn: ({ signal }) => api.get<string[]>('/regions', { signal }),
+      queryKey: ['world-countries'] as const,
+      queryFn: async (): Promise<WorldCountry[]> => {
+        const { default: countries } = await import('world-countries')
+        return countries
+          .map(({ cca3, name }) => ({ iso: cca3, name: name.common }))
+          .sort((a, b) => a.name.localeCompare(b.name))
+      },
       staleTime: Infinity
     })
 }
@@ -164,6 +171,30 @@ export function useUpdateOrganization(organizationId: OrganizationId) {
       return updated
     },
     onSuccess: invalidate
+  })
+}
+
+export const joinRequestKeys = {
+  mine: () => ['join-requests', 'mine'] as const
+}
+
+// The user's own requests to join organizations, newest first. Admins review them without seeing
+// the requester's contact details.
+export const joinRequestQueries = {
+  mine: () =>
+    queryOptions({
+      queryKey: joinRequestKeys.mine(),
+      queryFn: ({ signal }) =>
+        api.get<JoinRequest[]>('/users/current_user/join_requests', { signal })
+    })
+}
+
+export function useRequestToJoinOrganization() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (organizationId: OrganizationId) =>
+      api.post<JoinRequest>(`/organizations/${organizationId}/join_requests`, {}),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: joinRequestKeys.mine() })
   })
 }
 

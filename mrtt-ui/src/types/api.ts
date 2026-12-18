@@ -43,9 +43,22 @@ export type Organization = {
   /** The organization's GMA claim; only its admins (and site admins) get it. */
   gma_membership?: GmaMembership
   gma_chapter_name?: string | null
+  /** Names of the organization's admins, for users deciding whether to ask to join. */
+  admins?: { name: string }[]
 }
 
 export type GmaMembership = 'member' | 'national_chapter' | 'none'
+
+/** The current user's request to join an organization, from /users/current_user/join_requests. */
+export type JoinRequest = {
+  id: Id
+  organization_id: Id
+  organization_name: string
+  status: 'pending' | 'approved' | 'rejected'
+  message?: string | null
+  created_at: string
+  reviewed_at?: string | null
+}
 
 /** A page of a paginated list, e.g. /organizations. */
 export type Page<T> = {
