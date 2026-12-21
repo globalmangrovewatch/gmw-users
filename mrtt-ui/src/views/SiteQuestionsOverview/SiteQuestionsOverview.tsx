@@ -30,6 +30,8 @@ import { downloadSiteReport, siteQueries } from '@/queries/sites'
 import type { MonitoringForm } from '@/types/api'
 
 import AddMonitoringSectionMenu from './AddMonitoringSectionMenu'
+import DeleteSite from './DeleteSite'
+import ProgressTracker from './ProgressTracker'
 import MonitoringFormsList from './MonitoringFormsList'
 
 const pageLanguage = language.pages.siteQuestionsOverview
@@ -66,7 +68,13 @@ function SiteOverview() {
   const siteQuery = useQuery(siteQueries.detail(siteId))
   const landscapesQuery = useQuery(landscapeQueries.list())
   const monitorsQuery = useQuery(siteQueries.monitors(siteId))
-  useLoadErrorToast(siteQuery.error, landscapesQuery.error, monitorsQuery.error)
+  const registrationQuery = useQuery(siteQueries.registration(siteId))
+  useLoadErrorToast(
+    siteQuery.error,
+    landscapesQuery.error,
+    monitorsQuery.error,
+    registrationQuery.error
+  )
 
   const site = siteQuery.data
   const landscape = landscapesQuery.data?.find(({ id }) => id === site?.landscape_id)
@@ -93,7 +101,12 @@ function SiteOverview() {
     </TableAlertnatingRows>
   )
 
-  if (siteQuery.isPending || landscapesQuery.isPending || monitorsQuery.isPending) {
+  if (
+    siteQuery.isPending ||
+    landscapesQuery.isPending ||
+    monitorsQuery.isPending ||
+    registrationQuery.isPending
+  ) {
     return <LoadingIndicator />
   }
   if (isNotFound(siteQuery.error)) return <ItemDoesntExist item='site' />
@@ -112,6 +125,9 @@ function SiteOverview() {
           </LinkLooksLikeButtonSecondary>
         </ButtonContainer>
       </TitleAndActionContainer>
+      {registrationQuery.data ? (
+        <ProgressTracker registrationAnswers={registrationQuery.data} />
+      ) : null}
       <h3 className={sectionHeaderClassName}>{pageLanguage.formGroupTitle.registration}</h3>
       {sectionLinks(registrationSections)}
       <h3 className={sectionHeaderClassName}>{pageLanguage.formGroupTitle.intervention}</h3>
@@ -123,6 +139,7 @@ function SiteOverview() {
       ) : (
         <RowCenterCenter>{pageLanguage.noMonitoringSections}</RowCenterCenter>
       )}
+      {site ? <DeleteSite site={site} /> : null}
     </ContentWrapper>
   )
 }

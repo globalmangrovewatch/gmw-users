@@ -18,6 +18,7 @@ const buttonVariants = cva(
         destructive: cn('bg-danger text-white hover:bg-danger/90', containedShadow),
         outline:
           'border-brand-800/50 bg-transparent text-brand-800 hover:border-brand-800 hover:bg-brand-800/4',
+        outlineDestructive: 'border-danger bg-transparent text-danger hover:bg-danger/4',
         secondary: 'bg-white text-brand-800 hover:bg-brand-100 hover:text-brand-900',
         ghost: 'bg-brand-800/15 text-text hover:bg-white hover:text-grey-dark',
         link: 'rounded-full text-brand-800 underline-offset-4 hover:underline',
