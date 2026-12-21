@@ -81,20 +81,12 @@ export const countryQueries = {
     })
 }
 
-export type WorldCountry = { iso: string; name: string }
-
-// Every country in the world (mledoze/countries), as ISO 3166-1 alpha-3 codes and English
-// names, A to Z. The data is large, so it loads in its own chunk, once.
-export const worldCountryQueries = {
+// The M49 regions an organization's countries can be picked from, e.g. 'Africa'.
+export const regionQueries = {
   list: () =>
     queryOptions({
-      queryKey: ['world-countries'] as const,
-      queryFn: async (): Promise<WorldCountry[]> => {
-        const { default: countries } = await import('world-countries')
-        return countries
-          .map(({ cca3, name }) => ({ iso: cca3, name: name.common }))
-          .sort((a, b) => a.name.localeCompare(b.name))
-      },
+      queryKey: ['regions'] as const,
+      queryFn: ({ signal }) => api.get<string[]>('/regions', { signal }),
       staleTime: Infinity
     })
 }

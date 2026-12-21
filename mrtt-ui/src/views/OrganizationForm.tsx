@@ -35,20 +35,20 @@ import { isApiError } from '@/lib/api'
 import {
   countryQueries,
   organizationQueries,
+  regionQueries,
   useCreateOrganization,
-  useUpdateOrganization,
-  worldCountryQueries
+  useUpdateOrganization
 } from '@/queries/organizations'
 import type { GmaMembership, Organization } from '@/types/api'
 
 const pageLanguage = language.pages.organizationForm
 const {
   adminAcknowledgementRequired,
-  countriesNotSaved,
   countriesRequired,
   logoSize,
   logoType,
-  nameRequired
+  nameRequired,
+  regionsRequired
 } = pageLanguage.validation
 
 const GMA_MEMBERSHIPS = ['member', 'national_chapter', 'none'] as const satisfies GmaMembership[]
@@ -70,9 +70,11 @@ const LOGO_MAX_BYTES = 2 * 1024 * 1024
 const makeValidationSchema = (isNewOrganization: boolean) =>
   z.object({
     organization_name: z.string({ error: nameRequired }).min(1, nameRequired),
-    // ISO 3166-1 alpha-3 codes of the countries the organization is based in. The API stores
-    // them as `location_id`s from /countries and requires at least one.
-    country_isos: z.array(z.string()).min(1, countriesRequired),
+    // Regions only narrow the countries on offer; the API stores the countries and works the
+    // regions out from them.
+    regions: z.array(z.string()).min(1, regionsRequired),
+    // The API requires at least one country (`location_id`s from /countries).
+    country_location_ids: z.array(z.string()).min(1, countriesRequired),
     gma_membership: z.enum(GMA_MEMBERSHIPS),
     gma_chapter_name: z.string().optional(),
     logo: z
@@ -90,7 +92,8 @@ type OrganizationFormValues = z.infer<ReturnType<typeof makeValidationSchema>>
 
 const defaultValues: OrganizationFormValues = {
   organization_name: '',
-  country_isos: [],
+  regions: [],
+  country_location_ids: [],
   gma_membership: 'none',
   gma_chapter_name: '',
   admin_name_acknowledged: false
@@ -98,13 +101,15 @@ const defaultValues: OrganizationFormValues = {
 
 const formValuesFrom = ({
   organization_name,
+  regions = [],
   countries = [],
   gma_membership = 'none',
   gma_chapter_name
 }: Organization): OrganizationFormValues => ({
   ...defaultValues,
   organization_name,
-  country_isos: countries.map(({ iso }) => iso.toUpperCase()),
+  regions,
+  country_location_ids: countries.map(({ location_id }) => location_id),
   gma_membership,
   gma_chapter_name: gma_chapter_name ?? ''
 })
@@ -149,7 +154,7 @@ function OrganizationForm() {
     enabled: !isNewOrganization
   })
   const countriesQuery = useQuery(countryQueries.list())
-  const worldCountriesQuery = useQuery(worldCountryQueries.list())
+  const regionsQuery = useQuery(regionQueries.list())
   const createOrganization = useCreateOrganization()
   const updateOrganization = useUpdateOrganization(organizationId ?? '')
   const isSubmitting = createOrganization.isPending || updateOrganization.isPending
@@ -157,7 +162,7 @@ function OrganizationForm() {
     organizationQuery.error,
     organizationsQuery.error,
     countriesQuery.error,
-    worldCountriesQuery.error
+    regionsQuery.error
   )
   const isAdmin = organizationsQuery.data?.some(
     ({ id, role }) => String(id) === organizationId && role === USER_ROLES.orgAdmin
@@ -171,20 +176,47 @@ function OrganizationForm() {
     resolver: zodResolver(validationSchema, undefined, { raw: true }),
     defaultValues
   })
-  const { control, reset, setValue } = form
-  const [gmaMembership, logo, removeLogo] = useWatch({
+  const { control, reset, setValue, getValues } = form
+  const [regions, countryIds, gmaMembership, logo, removeLogo] = useWatch({
     control,
-    name: ['gma_membership', 'logo', 'removeLogo']
+    name: ['regions', 'country_location_ids', 'gma_membership', 'logo', 'removeLogo']
   })
 
   useEffect(() => {
     if (organizationQuery.data) reset(formValuesFrom(organizationQuery.data))
   }, [organizationQuery.data, reset])
 
-  const countryOptions = useMemo(
-    () => (worldCountriesQuery.data ?? []).map(({ iso, name }) => ({ value: iso, label: name })),
-    [worldCountriesQuery.data]
+  const regionOptions = useMemo(
+    () => (regionsQuery.data ?? []).map((region) => ({ value: region, label: region })),
+    [regionsQuery.data]
   )
+  const countries = countriesQuery.data
+  // Countries in the picked regions. Ones already picked stay, so none is dropped unseen.
+  const countryOptions = useMemo(
+    () =>
+      (countries ?? [])
+        .filter(
+          ({ location_id, region }) =>
+            (region && regions.includes(region)) || countryIds.includes(location_id)
+        )
+        .map(({ location_id, name }) => ({ value: location_id, label: name })),
+    [countries, regions, countryIds]
+  )
+
+  // Removing a region removes the countries picked in it.
+  const changeRegions = (nextRegions: string[]) => {
+    setValue('regions', nextRegions, { shouldValidate: form.formState.isSubmitted })
+    const regionByCountry = new Map(
+      (countries ?? []).map(({ location_id, region }) => [location_id, region])
+    )
+    setValue(
+      'country_location_ids',
+      getValues('country_location_ids').filter((id) => {
+        const region = regionByCountry.get(id)
+        return region && nextRegions.includes(region)
+      })
+    )
+  }
 
   const pickedLogoUrl = useFileUrl(logo)
   const logoError = form.getFieldState('logo', form.formState).error
@@ -216,7 +248,7 @@ function OrganizationForm() {
 
   const handleSubmit = ({
     organization_name,
-    country_isos,
+    country_location_ids,
     gma_membership,
     gma_chapter_name,
     logo: logoFile,
@@ -224,19 +256,6 @@ function OrganizationForm() {
     admin_name_acknowledged
   }: OrganizationFormValues) => {
     setIsSubmitError(false)
-    // The API only knows the countries in /countries (those with mangroves) for now.
-    const locationIdByIso = new Map(
-      (countriesQuery.data ?? []).map(({ iso, location_id }) => [iso.toUpperCase(), location_id])
-    )
-    const unknownIsos = country_isos.filter((iso) => !locationIdByIso.has(iso))
-    if (unknownIsos.length) {
-      const nameByIso = new Map(countryOptions.map(({ value, label }) => [value, label]))
-      form.setError('country_isos', {
-        message: countriesNotSaved(unknownIsos.map((iso) => nameByIso.get(iso) ?? iso))
-      })
-      return
-    }
-    const country_location_ids = country_isos.map((iso) => locationIdByIso.get(iso) ?? '')
     const organization = {
       organization_name,
       country_location_ids,
@@ -292,12 +311,31 @@ function OrganizationForm() {
           <FormQuestionDiv className='gap-3.5'>
             <FormField
               control={control}
-              name='country_isos'
+              name='regions'
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className={formQuestionLabelClassName} required>
-                    {pageLanguage.labelCountries}
+                    {pageLanguage.labelRegions}
                   </FormLabel>
+                  <FormControl>
+                    <MultiCombobox
+                      options={regionOptions}
+                      placeholder={pageLanguage.placeholderRegions}
+                      inputRef={field.ref}
+                      value={field.value}
+                      onChange={changeRegions}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={control}
+              name='country_location_ids'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel required>{pageLanguage.labelCountries}</FormLabel>
                   <FormControl>
                     <MultiCombobox
                       options={countryOptions}
@@ -305,6 +343,7 @@ function OrganizationForm() {
                       inputRef={field.ref}
                       value={field.value}
                       onChange={field.onChange}
+                      disabled={!regions.length}
                     />
                   </FormControl>
                   <FormMessage />
