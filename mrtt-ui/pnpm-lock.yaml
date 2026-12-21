@@ -86,9 +86,6 @@ importers:
       tailwind-merge:
         specifier: 3.7.0
         version: 3.7.0
-      world-countries:
-        specifier: 5.1.0
-        version: 5.1.0
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -2528,9 +2525,6 @@ packages:
   wkt-parser@1.4.0:
     resolution: {integrity: sha512-qpwO7Ihds/YYDTi1aADFTI1Sm9YC/tTe3SHD24EeIlZxy7Ik6a1b4HOz7jAi0xdUAw487duqpo8OGu+Tf4nwlQ==}
 
-  world-countries@5.1.0:
-    resolution: {integrity: sha512-CXR6EBvTbArDlDDIWU3gfKb7Qk0ck2WNZ234b/A0vuecPzIfzzxH+O6Ejnvg1sT8XuiZjVlzOH0h08ZtaO7g0w==}
-
   wrap-ansi@9.0.2:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
@@ -4388,8 +4382,6 @@ snapshots:
   why-is-node-running@3.2.1: {}
 
   wkt-parser@1.4.0: {}
-
-  world-countries@5.1.0: {}
 
   wrap-ansi@9.0.2:
     dependencies:

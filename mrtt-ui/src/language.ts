@@ -137,25 +137,26 @@ const pages = {
     labelAdminAcknowledgement:
       'I agree that my name is shown publicly as an admin of this organization',
     labelChapterName: 'National chapter name',
-    labelCountries: 'Region',
+    labelCountries: 'Countries',
     labelGmaMembership: 'GMA membership',
     labelLogo: 'Organization logo',
     labelName: 'Organization name',
+    labelRegions: 'Region',
     logoInstructions:
       'Click or drag and drop a file here. Accepted formats are .png, .jpeg, .webp and .svg',
     logoPreview: 'Organization logo',
     notAllowed: 'Only the admins of this organization can edit it.',
     organization: 'organization',
-    placeholderCountries: 'Region',
+    placeholderCountries: 'Country',
+    placeholderRegions: 'Region',
     removeLogo: 'Remove logo',
     titleEdit: 'Edit Organization',
     titleNew: 'New Organization',
     validation: {
       adminAcknowledgementRequired: 'Please agree to be shown as the organization’s admin',
       nameRequired: 'Please enter a name',
-      countriesNotSaved: (names: string[]) =>
-        `${names.join(', ')} can’t be saved yet. For now, only countries with mangroves can be saved.`,
       countriesRequired: 'Please select at least one country',
+      regionsRequired: 'Please select at least one region',
       logoType: 'The logo must be a .png, .jpeg, .webp or .svg file',
       logoSize: 'The logo must be 2 MB or smaller'
     }
