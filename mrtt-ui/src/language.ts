@@ -266,7 +266,15 @@ const pages = {
       ecologicalStatusOutcomes: 'Ecological Status and Outcomes'
     },
     addMonitoringSectionButton: 'Add Monitoring Section',
-    noMonitoringSections: "You don't have any monitoring sections for this site yet."
+    noMonitoringSections: "You don't have any monitoring sections for this site yet.",
+    progressTracker: 'Progress Tracker:',
+    deleteSite: 'Delete Site',
+    deleteSitePrompt: {
+      title: 'Delete Site?',
+      getPromptText: (siteName: string, siteId: string) =>
+        `Are you sure you want to delete the site ${siteName} with the ID ${siteId}?`,
+      buttonText: 'Delete Site'
+    }
   }
 } as const
 

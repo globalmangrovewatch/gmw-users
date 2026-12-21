@@ -97,6 +97,21 @@ export function useUpdateSite(siteId: SiteId, { replace = false } = {}) {
   })
 }
 
+// The site goes from the cached list at once, so the sites page doesn't show it while the list
+// refetches.
+export function useDeleteSite(siteId: SiteId) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.delete(`/sites/${siteId}`),
+    onSuccess: () => {
+      queryClient.setQueryData<Site[]>(siteKeys.all, (sites) =>
+        sites?.filter(({ id }) => String(id) !== String(siteId))
+      )
+      return queryClient.invalidateQueries({ queryKey: siteKeys.all, exact: true })
+    }
+  })
+}
+
 export function useDeleteMonitor(siteId: SiteId) {
   const queryClient = useQueryClient()
   return useMutation({

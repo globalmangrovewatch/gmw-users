@@ -723,4 +723,57 @@ describe('SiteQuestionsOverview', () => {
       '/sites/9/form/management-status-and-effectiveness/1'
     ])
   })
+
+  it('shows the share of required questions answered', async () => {
+    params = { siteId: '9' }
+    responses['/sites/9'] = { id: 9, site_name: 'Mangrove bay', landscape_id: 7 }
+    responses['/sites/9/registration_intervention_answers'] = [
+      { question_id: '1.1a', answer_value: '2026-01-01' },
+      { question_id: '1.1b', answer_value: false }
+    ]
+    renderView(<SiteQuestionsOverview />)
+
+    const progress = await screen.findByRole('progressbar')
+    expect(progress).toHaveAttribute('aria-valuenow', '28')
+    expect(within(progress).getByText('28%')).toBeInTheDocument()
+  })
+
+  describe('Delete Site', () => {
+    const { deleteSite, deleteSitePrompt } = language.pages.siteQuestionsOverview
+
+    beforeEach(() => {
+      params = { siteId: '9' }
+      responses['/sites/9'] = { id: 9, site_name: 'Mangrove bay', landscape_id: 7 }
+    })
+
+    it('asks first, then deletes the site and goes back to the sites list', async () => {
+      const user = userEvent.setup()
+      renderView(<SiteQuestionsOverview />)
+
+      await user.click(await screen.findByRole('button', { name: deleteSite }))
+      const dialog = await screen.findByRole('alertdialog')
+      expect(
+        within(dialog).getByText(deleteSitePrompt.getPromptText('Mangrove bay', '9'))
+      ).toBeInTheDocument()
+      expect(calls('DELETE')).toEqual([])
+
+      await user.click(within(dialog).getByRole('button', { name: deleteSitePrompt.buttonText }))
+
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith('/sites'))
+      expect(calls('DELETE').map(({ path }) => path)).toEqual(['/sites/9'])
+    })
+
+    it('deletes nothing when cancelled', async () => {
+      const user = userEvent.setup()
+      renderView(<SiteQuestionsOverview />)
+
+      await user.click(await screen.findByRole('button', { name: deleteSite }))
+      const dialog = await screen.findByRole('alertdialog')
+      await user.click(within(dialog).getByRole('button', { name: language.buttons.cancel }))
+
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+      expect(calls('DELETE')).toEqual([])
+      expect(router.push).not.toHaveBeenCalled()
+    })
+  })
 })
