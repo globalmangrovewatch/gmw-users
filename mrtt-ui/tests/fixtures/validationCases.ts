@@ -85,8 +85,21 @@ const projectDateCases: ValidationCase[] = [
     expected: { biophysicalInterventionDuration: "End date can't be before start date" }
   },
   {
-    name: 'intervention dates may both be empty',
+    name: 'intervention dates required',
     values: { biophysicalInterventionDuration: { startDate: '', endDate: '' } },
+    expected: { biophysicalInterventionDuration: 'Select a start date' }
+  },
+  {
+    name: 'intervention end date required',
+    values: { biophysicalInterventionDuration: { startDate: '2021-01-01T00:00:00.000Z' } },
+    expected: { biophysicalInterventionDuration: 'Select an end date' }
+  },
+  {
+    name: 'intervention dates may be empty when no biophysical interventions were used',
+    values: {
+      biophysicalInterventionsUsed: { selectedValues: ['None'] },
+      biophysicalInterventionDuration: { startDate: '', endDate: '' }
+    },
     expected: { biophysicalInterventionDuration: null }
   },
   {

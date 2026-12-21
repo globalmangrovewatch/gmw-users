@@ -734,8 +734,8 @@ describe('SiteQuestionsOverview', () => {
     renderView(<SiteQuestionsOverview />)
 
     const progress = await screen.findByRole('progressbar')
-    expect(progress).toHaveAttribute('aria-valuenow', '28')
-    expect(within(progress).getByText('28%')).toBeInTheDocument()
+    expect(progress).toHaveAttribute('aria-valuenow', '25')
+    expect(within(progress).getByText('25%')).toBeInTheDocument()
   })
 
   describe('Delete Site', () => {

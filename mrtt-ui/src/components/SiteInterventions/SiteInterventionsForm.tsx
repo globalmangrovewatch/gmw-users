@@ -18,6 +18,7 @@ import { SiteFormHeader } from '@/components/form/SiteFormHeader'
 import FormValidationMessageIfErrors from '@/components/FormValidationMessageIfErrors'
 import LoadingIndicator from '@/components/LoadingIndicator'
 import QuestionNav from '@/components/QuestionNav'
+import RequiredIndicator from '@/components/RequiredIndicator'
 import { Button } from '@/components/ui/button'
 import { MultiCombobox } from '@/components/ui/combobox'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
@@ -26,6 +27,7 @@ import { ErrorText } from '@/components/ui/typography'
 import { siteInterventions as questions } from '@/data/questions'
 import { propaguleOptions, seedlingOptions } from '@/data/siteInterventionOptions'
 import type { RegistrationFormValues } from '@/forms/schemas'
+import { hasInterventionDuration } from '@/forms/schemas/siteInterventions'
 import language from '@/language'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import organizeMangroveSpeciesList from '@/library/organizeMangroveSpeciesList'
@@ -192,7 +194,7 @@ function SiteInterventionsForm() {
   }
 
   const selectedInterventions = biophysicalInterventions?.selectedValues ?? []
-  const showDuration = !selectedInterventions.includes('None')
+  const showDuration = hasInterventionDuration(biophysicalInterventions)
   const showSpeciesQuestions = plantingInterventions.some((i) => selectedInterventions.includes(i))
 
   if (isLoading) return <LoadingIndicator />
@@ -258,6 +260,7 @@ function SiteInterventionsForm() {
           <FormQuestionDiv>
             <p className={stickyFormLabelClassName}>
               {questions.biophysicalInterventionDuration.question}
+              <RequiredIndicator />
             </p>
             <div className='flex max-w-80 flex-col gap-4'>
               {(['startDate', 'endDate'] as const).map((key) => (

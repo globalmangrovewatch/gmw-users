@@ -11,6 +11,7 @@ import {
   date,
   endBeforeStartMessage,
   isBefore,
+  isEmpty,
   numberAnswer,
   rows,
   stakeholderRows,
@@ -26,6 +27,13 @@ const plantingMaterial = z
     count: numberAnswer
   })
   .optional()
+
+/** 6.2a (duration) applies unless 6.2 says no biophysical interventions were used. */
+export const hasInterventionDuration = (interventionsUsed: unknown) => {
+  const selectedValues = (interventionsUsed as { selectedValues?: unknown } | null | undefined)
+    ?.selectedValues
+  return !(Array.isArray(selectedValues) && selectedValues.includes('None'))
+}
 
 export const shape = {
   whichStakeholdersInvolved: stakeholderRows,
@@ -47,6 +55,14 @@ export const refine: SectionRefine = (values, ctx) => {
   const duration = values.biophysicalInterventionDuration as
     | { startDate?: unknown; endDate?: unknown }
     | undefined
+  if (hasInterventionDuration(values.biophysicalInterventionsUsed)) {
+    if (isEmpty(duration?.startDate)) {
+      addIssue(ctx, ['biophysicalInterventionDuration', 'startDate'], 'Select a start date')
+    }
+    if (isEmpty(duration?.endDate)) {
+      addIssue(ctx, ['biophysicalInterventionDuration', 'endDate'], 'Select an end date')
+    }
+  }
   if (isBefore(duration?.endDate, duration?.startDate)) {
     addIssue(ctx, ['biophysicalInterventionDuration', 'endDate'], endBeforeStartMessage)
   }
