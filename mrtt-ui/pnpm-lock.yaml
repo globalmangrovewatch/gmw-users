@@ -66,8 +66,8 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
       react-dropzone:
-        specifier: 20.2.2
-        version: 20.2.2(@types/react@19.3.4)(react@19.3.1)
+        specifier: 20.2.3
+        version: 20.2.3(@types/react@19.3.4)(react@19.3.1)
       react-hook-form:
         specifier: 7.92.0
         version: 7.92.0(@types/react@19.3.4)(react@19.3.1)
@@ -2183,8 +2183,8 @@ packages:
     peerDependencies:
       react: ^19.3.1
 
-  react-dropzone@20.2.2:
-    resolution: {integrity: sha512-Mr5Chk/vtCe0e3LeNMrpq2GDHrl/aNCQrmAfw1kzpJaBt6nMYvyzpFjIt2lUGGOjKpzt9Az9C9YaPyOMBdQFAw==}
+  react-dropzone@20.2.3:
+    resolution: {integrity: sha512-FjjKccxEb43zRIgfjeYS7EAhz2FzRXZmql4ypBTSqb3uxW30QaCYCCtjAyYNbRBxCHBtf7lGeoBaunKC7pV+0g==}
     engines: {node: '>= 22'}
     peerDependencies:
       '@types/react': '*'
@@ -4130,7 +4130,7 @@ snapshots:
       react: 19.3.1
       scheduler: 0.28.0
 
-  react-dropzone@20.2.2(@types/react@19.3.4)(react@19.3.1):
+  react-dropzone@20.2.3(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       attr-accept: 4.0.1
       file-selector: 5.0.3
