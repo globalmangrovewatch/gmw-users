@@ -274,6 +274,15 @@ const pages = {
       getPromptText: (siteName: string, siteId: string) =>
         `Are you sure you want to delete the site ${siteName} with the ID ${siteId}?`,
       buttonText: 'Delete Site'
+    },
+    clearResponses: 'Clear All Responses',
+    clearResponsesPrompt: {
+      title: 'Clear All Responses?',
+      getPromptText: (siteName: string) =>
+        `Are you sure you want to clear all responses for the site ${siteName}? This removes every answer, including the monitoring forms and the site area, and can't be undone.`,
+      buttonText: 'Clear All Responses',
+      getSuccessMessage: (siteName: string) => `All responses for ${siteName} have been cleared.`,
+      error: 'Clearing the responses failed. Please try again.'
     }
   }
 } as const
@@ -282,6 +291,7 @@ const buttons = {
   cancel: 'Cancel',
   ok: 'OK',
   deleting: 'Deleting...',
+  clearing: 'Clearing...',
   edit: 'Edit',
   save: 'Save',
   saving: 'Saving...',
