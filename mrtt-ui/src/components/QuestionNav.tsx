@@ -50,6 +50,12 @@ const MONITOR_DATE_FIELDS: Partial<Record<string, string>> = {
   'ecological-status-and-outcomes': 'dateOfEcologicalMonitoring'
 }
 
+// A new 8.1 or 9.1 form starts without a date, so the user has to pick one before it can be saved.
+const SECTIONS_WITH_BLANK_NEW_DATE = new Set([
+  'management-status-and-effectiveness',
+  'socioeconomic-and-governance-status'
+])
+
 const privacyItems = [
   { label: language.sectionPrivacy.private, value: PRIVACY_VALUES.private },
   { label: language.sectionPrivacy.public, value: PRIVACY_VALUES.public }
@@ -128,7 +134,10 @@ function QuestionNav({
         form.setValue(dateField, monitor.monitoring_date, { shouldDirty: false })
       }
     } else if (!monitorIdUrl) {
-      form.setValue(dateField, todayUtcIsoDay(), { shouldDirty: false })
+      const newDate = SECTIONS_WITH_BLANK_NEW_DATE.has(sectionFromUrl ?? '')
+        ? undefined
+        : todayUtcIsoDay()
+      form.setValue(dateField, newDate, { shouldDirty: false })
     }
   }, [sectionTarget, sectionFromUrl, monitorIdUrl, monitorForms]) // eslint-disable-line react-hooks/exhaustive-deps
 
