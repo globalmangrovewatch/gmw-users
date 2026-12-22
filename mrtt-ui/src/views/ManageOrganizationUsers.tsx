@@ -17,7 +17,7 @@ import {
   TitleAndActionContainer
 } from '@/components/ui/layout'
 import { toast } from '@/components/ui/toast'
-import { LinkLooksLikeButtonPrimary, PageSubtitle, PageTitle } from '@/components/ui/typography'
+import { ButtonLink, PageSubtitle, PageTitle } from '@/components/ui/typography'
 import USER_ROLES from '@/constants/userRoles'
 import { useAuth } from '@/hooks/useAuth'
 import { useLoadErrorToast } from '@/hooks/useLoadErrorToast'
@@ -77,9 +77,9 @@ function ManageOrganizationUsers() {
       <ContentWrapper>
         <TitleAndActionContainer>
           <PageTitle>{pageLanguage.title}</PageTitle>
-          <LinkLooksLikeButtonPrimary href={`/organizations/${organizationId}/users/new`}>
+          <ButtonLink href={`/organizations/${organizationId}/users/new`}>
             {pageLanguage.newUser}
-          </LinkLooksLikeButtonPrimary>
+          </ButtonLink>
         </TitleAndActionContainer>
         <PageSubtitle>{organizationName}</PageSubtitle>
         <TableAlertnatingRows>

@@ -1,8 +1,9 @@
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
-import NextLink from 'next/link'
+import type NextLink from 'next/link'
 import type { ComponentProps } from 'react'
 
+import { GuardedLink } from '@/components/NavigationBlocker/NavigationBlocker'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
 
@@ -25,20 +26,20 @@ function H4({ className, ...props }: ComponentProps<'h4'>) {
 
 function Link({ className, ...props }: ComponentProps<typeof NextLink>) {
   return (
-    <NextLink
+    <GuardedLink
       className={cn('inline-flex text-brand-800 underline hover:text-brand-hover', className)}
       {...props}
     />
   )
 }
 
-function LinkLooksLikeButtonPrimary({ className, ...props }: ComponentProps<typeof NextLink>) {
-  return <NextLink className={cn(buttonVariants(), 'no-underline', className)} {...props} />
+function ButtonLink({ className, ...props }: ComponentProps<typeof NextLink>) {
+  return <GuardedLink className={cn(buttonVariants(), 'no-underline', className)} {...props} />
 }
 
-function LinkLooksLikeButtonSecondary({ className, ...props }: ComponentProps<typeof NextLink>) {
+function ButtonLinkOutline({ className, ...props }: ComponentProps<typeof NextLink>) {
   return (
-    <NextLink
+    <GuardedLink
       className={cn(buttonVariants({ variant: 'outline' }), 'no-underline', className)}
       {...props}
     />
@@ -88,8 +89,8 @@ export {
   ItemSubTitle,
   ItemTitle,
   Link,
-  LinkLooksLikeButtonPrimary,
-  LinkLooksLikeButtonSecondary,
+  ButtonLink,
+  ButtonLinkOutline,
   PageSubtitle,
   PageTitle,
   SmallUpperCase,

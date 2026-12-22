@@ -17,7 +17,7 @@ import {
   H4,
   ItemTitle,
   Link,
-  LinkLooksLikeButtonPrimary,
+  ButtonLink,
   PageTitle,
   SmallUpperCase
 } from '@/components/ui/typography'
@@ -43,9 +43,7 @@ function Landscapes() {
     <ContentWrapper>
       <TitleAndActionContainer>
         <PageTitle>{pageLanguage.title}</PageTitle>
-        <LinkLooksLikeButtonPrimary href='/landscapes/new'>
-          {pageLanguage.newLandscapeButton}
-        </LinkLooksLikeButtonPrimary>
+        <ButtonLink href='/landscapes/new'>{pageLanguage.newLandscapeButton}</ButtonLink>
       </TitleAndActionContainer>
       <div className='flex flex-col'>
         {sortedLandscapes.map(({ landscape_name, id, organizations, sites }) => (

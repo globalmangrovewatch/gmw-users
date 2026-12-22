@@ -5,16 +5,18 @@ import { useParams, usePathname, useRouter } from 'next/navigation'
 import {
   useCallback,
   useEffect,
+  useMemo,
   useState,
   type ComponentProps,
   type MouseEvent,
   type ReactNode
 } from 'react'
-import { useFormContext } from 'react-hook-form'
+import { useFormContext, type Path } from 'react-hook-form'
 import { LuArrowLeft, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
 
 import ButtonSave from '@/components/ButtonSave'
 import LoadingIndicatorOverlay from '@/components/LoadingIndicatorOverlay'
+import { useNavigationGuard } from '@/components/NavigationBlocker/NavigationBlocker'
 import { buttonVariants } from '@/components/ui/button'
 import {
   Select,
@@ -24,17 +26,19 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { toast } from '@/components/ui/toast'
-import { ErrorText, LinkLooksLikeButtonSecondary } from '@/components/ui/typography'
+import { ErrorText, ButtonLinkOutline } from '@/components/ui/typography'
 import PRIVACY_VALUES from '@/constants/privacyValues'
 import SECTION_NAMES, {
   SECTION_NAMES_DICTIONARY_INTERVENTIONS,
   SECTION_NAMES_DICTIONARY_MONITORS
 } from '@/constants/sectionNames'
+import { isSectionKey, questionMapping } from '@/data/questionMapping'
 import language from '@/language'
 import { cn } from '@/lib/cn'
 import { todayUtcIsoDay } from '@/lib/dates'
 import { useGetMonitorsForms } from '@/library/question-mapped-form/monitors'
 import { useGetSectionTarget } from '@/library/question-mapped-form/sections-hook'
+import { setLoadedValue, useHasUnsavedChanges } from '@/library/question-mapped-form/loadedValues'
 import { useSaveRegistrationSection } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
 import useMonitoringFormId from '@/library/useMonitoringFormId'
 import { siteQueries, useUpdateSite } from '@/queries/sites'
@@ -49,6 +53,13 @@ const MONITOR_DATE_FIELDS: Partial<Record<string, string>> = {
   'socioeconomic-and-governance-status': 'dateOfOutcomesAssessment',
   'ecological-status-and-outcomes': 'dateOfEcologicalMonitoring'
 }
+
+// 8.1 and 9.1: a new form starts without a date, so the user has to pick one before it can be
+// saved, and leaving with unsaved changes asks to save or discard them first.
+const SECTIONS_WITH_BLANK_NEW_DATE_AND_SAVE_PROMPT = new Set([
+  'management-status-and-effectiveness',
+  'socioeconomic-and-governance-status'
+])
 
 const privacyItems = [
   { label: language.sectionPrivacy.private, value: PRIVACY_VALUES.private },
@@ -67,7 +78,10 @@ type QuestionNavProps = Omit<ComponentProps<'div'>, 'children'> & {
   isFormSaveError: boolean
 }
 
-/** Sticky bar above a section form: back to the site, previous/next section, privacy and save. */
+/**
+ * Sticky bar above a section form: back to the site, previous/next section (registration
+ * sections only), privacy and save.
+ */
 function QuestionNav({
   isFormSaving,
   isFormSaveError,
@@ -124,13 +138,33 @@ function QuestionNav({
     if (monitorIdUrl && monitorForms?.length) {
       // The URL id is a string, the API's a number.
       const monitor = monitorForms.find((m) => String(m.id) === monitorIdUrl)
-      if (monitor?.monitoring_date) {
-        form.setValue(dateField, monitor.monitoring_date, { shouldDirty: false })
-      }
+      if (monitor?.monitoring_date) setLoadedValue(form, dateField, monitor.monitoring_date)
     } else if (!monitorIdUrl) {
-      form.setValue(dateField, todayUtcIsoDay(), { shouldDirty: false })
+      const newDate = SECTIONS_WITH_BLANK_NEW_DATE_AND_SAVE_PROMPT.has(sectionFromUrl ?? '')
+        ? undefined
+        : todayUtcIsoDay()
+      setLoadedValue(form, dateField, newDate)
     }
   }, [sectionTarget, sectionFromUrl, monitorIdUrl, monitorForms]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const hasSavePrompt = SECTIONS_WITH_BLANK_NEW_DATE_AND_SAVE_PROMPT.has(sectionFromUrl ?? '')
+  const promptFields = useMemo(
+    () =>
+      hasSavePrompt && sectionPayload && isSectionKey(sectionPayload)
+        ? (Object.keys(questionMapping[sectionPayload]) as Path<Record<string, unknown>>[])
+        : [],
+    [hasSavePrompt, sectionPayload]
+  )
+  const hasUnsavedChanges = useHasUnsavedChanges(form, promptFields)
+
+  useNavigationGuard({
+    hasUnsavedChanges,
+    save: async () => {
+      const saved = await save(sectionPayload ?? '')
+      if (saved) toast.success('Section saved')
+      return saved
+    }
+  })
 
   // The API only takes section privacy as part of a PUT with the whole site, so the site is
   // loaded here and sent back in full.
@@ -171,30 +205,25 @@ function QuestionNav({
   }
 
   const handleNavigateWithSave = useCallback(
-    (to: string, direction: 'previous' | 'next') => async (event: MouseEvent) => {
+    (to: string) => async (event: MouseEvent) => {
       event.preventDefault()
       const saved = await save(sectionPayload ?? '')
       if (!saved) return
 
       toast.success('Section saved')
-      if (
-        monitorIdUrl &&
-        (sectionFromUrl !== 'ecological-status-and-outcomes' || direction === 'previous')
-      ) {
-        router.push(`${to}/${monitorIdUrl}`)
-      } else {
-        router.push(to)
-      }
+      router.push(to)
     },
-    [router, save, sectionPayload, monitorIdUrl, sectionFromUrl]
+    [router, save, sectionPayload]
   )
 
-  const sectionLink = (
-    section: SectionName | undefined,
-    direction: 'previous' | 'next',
-    content: ReactNode
-  ) => {
-    if (!section) {
+  const overviewHref = `/sites/${siteId}/overview`
+  const sectionHref = (section: SectionName | undefined) =>
+    section ? `/sites/${siteId}/form/${section}` : undefined
+  // Costs ends the registration: its Next saves and goes back to the overview.
+  const isLastRegistrationSection = currentSection === 'costs'
+
+  const sectionLink = (href: string | undefined, content: ReactNode) => {
+    if (!href) {
       // A Next link can't be disabled: show the same look, not focusable or clickable.
       return (
         <span
@@ -208,14 +237,13 @@ function QuestionNav({
         </span>
       )
     }
-    const href = `/sites/${siteId}/form/${section}`
     return (
-      <LinkLooksLikeButtonSecondary
+      <ButtonLinkOutline
         href={href}
         className={navLinkClassName}
-        onClick={handleNavigateWithSave(href, direction)}>
+        onClick={handleNavigateWithSave(href)}>
         {content}
-      </LinkLooksLikeButtonSecondary>
+      </ButtonLinkOutline>
     )
   }
 
@@ -228,26 +256,38 @@ function QuestionNav({
         {...props}>
         <div className='flex h-section-nav flex-nowrap justify-between gap-1.25 py-2.5 text-[15px] max-[599px]:h-auto max-[599px]:flex-col-reverse'>
           <div className='flex gap-2.5'>
-            <LinkLooksLikeButtonSecondary
-              href={`/sites/${siteId}/overview`}
-              className={navLinkClassName}>
+            <ButtonLinkOutline href={overviewHref} className={navLinkClassName}>
               <LuArrowLeft className='shrink-0' aria-hidden='true' />
               <span className={navButtonTextClassName}>{componentLanguage.returnToSite}</span>
-            </LinkLooksLikeButtonSecondary>
-            {sectionLink(
-              previousSection,
-              'previous',
+            </ButtonLinkOutline>
+            {/* Monitoring forms are separate entries, not steps: they only go back to the overview. */}
+            {sectionTarget === 'monitors' ? null : (
               <>
-                <LuChevronLeft className='shrink-0' aria-hidden='true' />
-                <span className={navButtonTextClassName}>{componentLanguage.previousSection}</span>
-              </>
-            )}
-            {sectionLink(
-              nextSection,
-              'next',
-              <>
-                <span className={navButtonTextClassName}>{componentLanguage.nextSection}</span>
-                <LuChevronRight className='shrink-0' aria-hidden='true' />
+                {sectionLink(
+                  sectionHref(previousSection),
+                  <>
+                    <LuChevronLeft className='shrink-0' aria-hidden='true' />
+                    <span className={navButtonTextClassName}>
+                      {componentLanguage.previousSection}
+                    </span>
+                  </>
+                )}
+                {sectionLink(
+                  isLastRegistrationSection ? overviewHref : sectionHref(nextSection),
+                  isLastRegistrationSection ? (
+                    // No icon, so the text stays on narrow screens too.
+                    <span className='whitespace-nowrap'>
+                      {componentLanguage.completeIntervention}
+                    </span>
+                  ) : (
+                    <>
+                      <span className={navButtonTextClassName}>
+                        {componentLanguage.nextSection}
+                      </span>
+                      <LuChevronRight className='shrink-0' aria-hidden='true' />
+                    </>
+                  )
+                )}
               </>
             )}
           </div>

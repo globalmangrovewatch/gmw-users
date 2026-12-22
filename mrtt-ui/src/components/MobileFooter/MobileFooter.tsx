@@ -1,11 +1,11 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ComponentProps } from 'react'
 import type { IconType } from 'react-icons'
 import { LuGlobe, LuMap, LuUsers } from 'react-icons/lu'
 
+import { GuardedLink } from '@/components/NavigationBlocker/NavigationBlocker'
 import SidebarSettings from '@/components/MobileFooter/SidebarSettings'
 import { cn } from '@/lib/cn'
 
@@ -30,7 +30,7 @@ function MobileFooter({ className, ...props }: Omit<ComponentProps<'footer'>, 'c
         {links.map(({ href, label, Icon }) => {
           const isActive = pathname.startsWith(href)
           return (
-            <Link
+            <GuardedLink
               key={href}
               href={href}
               aria-current={isActive ? 'page' : undefined}
@@ -40,7 +40,7 @@ function MobileFooter({ className, ...props }: Omit<ComponentProps<'footer'>, 'c
               )}>
               <Icon className='size-6 shrink-0' aria-hidden='true' />
               <span>{label}</span>
-            </Link>
+            </GuardedLink>
           )
         })}
       </nav>

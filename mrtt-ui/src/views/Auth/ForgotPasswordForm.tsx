@@ -11,7 +11,7 @@ import { FormLayout } from '@/components/form/layout'
 import { Form } from '@/components/ui/form'
 import { ButtonContainer, ContentWrapper, RowFlexEnd } from '@/components/ui/layout'
 import { toast } from '@/components/ui/toast'
-import { ErrorText, LinkLooksLikeButtonSecondary, PageTitle } from '@/components/ui/typography'
+import { ErrorText, ButtonLinkOutline, PageTitle } from '@/components/ui/typography'
 import language from '@/language'
 import { authApi } from '@/lib/api'
 
@@ -69,9 +69,7 @@ function ForgotPasswordForm() {
             {isSubmitError ? <ErrorText>{language.error.submit}</ErrorText> : null}
           </RowFlexEnd>
           <ButtonContainer>
-            <LinkLooksLikeButtonSecondary href='/auth/login'>
-              {language.buttons.cancel}
-            </LinkLooksLikeButtonSecondary>
+            <ButtonLinkOutline href='/auth/login'>{language.buttons.cancel}</ButtonLinkOutline>
             <ButtonSubmit isSubmitting={isSubmitting} />
           </ButtonContainer>
         </FormLayout>

@@ -1,8 +1,9 @@
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
-import NextLink from 'next/link'
+import type NextLink from 'next/link'
 import type { ComponentProps } from 'react'
 
+import { GuardedLink } from '@/components/NavigationBlocker/NavigationBlocker'
 import { cn } from '@/lib/cn'
 
 /*
@@ -47,7 +48,7 @@ function Card({ className, render, ...props }: useRender.ComponentProps<'div'>) 
 
 function LinkCard({ className, ...props }: ComponentProps<typeof NextLink>) {
   return (
-    <NextLink
+    <GuardedLink
       className={cn(
         cardClassName,
         'cursor-pointer border-green-light [@media(hover:none)]:border-[#009b93] hover:border-[#009b93] hover:text-text',
