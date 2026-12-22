@@ -65,7 +65,6 @@ function NavigationBlockerProvider({ children }: { children: ReactNode }) {
         proceed()
         return
       }
-      // A function in a state setter is called, so wrap it.
       setPendingNavigation(() => proceed)
     },
     [guard]
