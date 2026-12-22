@@ -364,7 +364,12 @@ const unsavedChanges = {
 } as const
 
 const questionNav = {
+  allMandatoryAnswered: 'All mandatory questions of the site are answered.',
   completeIntervention: 'Complete Intervention',
+  hideOptionalQuestions: 'Hide non-mandatory questions',
+  getMandatoryQuestionsLeft: (count: number) =>
+    `${count} mandatory ${count === 1 ? 'question is' : 'questions are'} left to complete the site. The next one is in`,
+  noMandatoryQuestions: 'This section has no mandatory questions.',
   nextSection: 'Next Section',
   previousSection: 'Previous Section',
   privacySaveError: "Saving this section's privacy failed. Please try again.",

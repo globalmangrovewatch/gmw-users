@@ -19,7 +19,7 @@ function Label({ className, required, children, ...props }: LabelProps) {
       <span className='inline-flex items-center gap-1'>
         {children}
         {required && (
-          <span aria-hidden='true' className='text-danger'>
+          <span data-slot='required-indicator' aria-hidden='true' className='text-danger'>
             *
           </span>
         )}

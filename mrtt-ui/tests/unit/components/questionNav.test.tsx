@@ -109,6 +109,16 @@ describe('QuestionNav', () => {
       )
     })
 
+    it('come below privacy and save', () => {
+      renderNewForm('site-interventions')
+      const save = screen.getByRole('button', { name: language.buttons.save })
+      const returnLink = screen.getByRole('link', { name: language.questionNav.returnToSite })
+      expect(screen.getByRole('combobox', { name: 'Section privacy' })).toBeInTheDocument()
+      expect(
+        save.compareDocumentPosition(returnLink) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    })
+
     it('Costs ends with Complete Intervention, back to the overview', () => {
       renderNewForm('costs')
       expect(screen.getByRole('link', { name: previousSection })).toHaveAttribute(
@@ -132,6 +142,29 @@ describe('QuestionNav', () => {
       expect(
         screen.getByRole('link', { name: language.questionNav.returnToSite })
       ).toBeInTheDocument()
+    })
+  })
+
+  describe('height', () => {
+    it('gives the sticky question labels its real height when its labels wrap', () => {
+      let resize = () => {}
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: () => void) {
+            resize = callback
+          }
+          observe() {}
+          disconnect() {}
+        }
+      )
+      renderNewForm('project-details')
+      const nav = document.querySelector<HTMLElement>('[data-slot="question-nav"]')!
+      Object.defineProperty(nav, 'offsetHeight', { configurable: true, value: 104 })
+
+      act(() => resize())
+
+      expect(nav.parentElement!.style.getPropertyValue('--spacing-section-nav')).toBe('104px')
     })
   })
 

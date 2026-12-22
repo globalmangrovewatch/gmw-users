@@ -5,7 +5,9 @@ import { useParams, usePathname, useRouter } from 'next/navigation'
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ComponentProps,
   type MouseEvent,
@@ -17,7 +19,9 @@ import { LuArrowLeft, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
 import ButtonSave from '@/components/ButtonSave'
 import LoadingIndicatorOverlay from '@/components/LoadingIndicatorOverlay'
 import { useNavigationGuard } from '@/components/NavigationBlocker/NavigationBlocker'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { buttonVariants } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Select,
   SelectContent,
@@ -26,9 +30,10 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { toast } from '@/components/ui/toast'
-import { ErrorText, ButtonLinkOutline } from '@/components/ui/typography'
+import { ErrorText, ButtonLinkOutline, Link } from '@/components/ui/typography'
 import PRIVACY_VALUES from '@/constants/privacyValues'
 import SECTION_NAMES, {
+  FORM_NAMES_DICTIONARY_INTERVENTIONS,
   SECTION_NAMES_DICTIONARY_INTERVENTIONS,
   SECTION_NAMES_DICTIONARY_MONITORS
 } from '@/constants/sectionNames'
@@ -36,10 +41,12 @@ import { isSectionKey, questionMapping } from '@/data/questionMapping'
 import language from '@/language'
 import { cn } from '@/lib/cn'
 import { todayUtcIsoDay } from '@/lib/dates'
+import { setOptionalQuestionsHidden, useOptionalQuestionsHidden } from '@/lib/hideOptionalQuestions'
 import { useGetMonitorsForms } from '@/library/question-mapped-form/monitors'
 import { useGetSectionTarget } from '@/library/question-mapped-form/sections-hook'
 import { setLoadedValue, useHasUnsavedChanges } from '@/library/question-mapped-form/loadedValues'
 import { useSaveRegistrationSection } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
+import { getSiteProgress } from '@/library/siteProgress'
 import useMonitoringFormId from '@/library/useMonitoringFormId'
 import { siteQueries, useUpdateSite } from '@/queries/sites'
 import type { Privacy } from '@/types/api'
@@ -69,6 +76,14 @@ const privacyItems = [
 const isPrivacy = (value: string | null): value is Privacy =>
   value === PRIVACY_VALUES.private || value === PRIVACY_VALUES.public
 
+const isRegistrationSection = (
+  section: string | undefined
+): section is keyof typeof SECTION_NAMES_DICTIONARY_INTERVENTIONS =>
+  !!section && section in SECTION_NAMES_DICTIONARY_INTERVENTIONS
+
+/** The registration section a required question is in: 6.2a is in the 6th section. */
+const sectionOfQuestion = (questionId: string) => SECTION_NAMES[Number.parseInt(questionId) - 1]
+
 const navLinkClassName = 'gap-1.25 px-3.75 text-[15px] [&_svg]:size-5'
 const navButtonTextClassName = 'whitespace-nowrap max-[1080px]:hidden'
 
@@ -79,8 +94,8 @@ type QuestionNavProps = Omit<ComponentProps<'div'>, 'children'> & {
 }
 
 /**
- * Sticky bar above a section form: back to the site, previous/next section (registration
- * sections only), privacy and save.
+ * Sticky bar above a section form: privacy and save on top; then back to the site and
+ * previous/next section (registration sections only); then hide non-mandatory questions.
  */
 function QuestionNav({
   isFormSaving,
@@ -100,6 +115,24 @@ function QuestionNav({
   const form = useFormContext()
   const router = useRouter()
   const pathname = usePathname()
+  const areOptionalQuestionsHidden = useOptionalQuestionsHidden()
+  const navRef = useRef<HTMLDivElement>(null)
+
+  // The section controls wrap onto more lines when their labels are long (e.g. translated). The
+  // question labels stick under the nav, so they get its real height, not --spacing-section-nav.
+  useLayoutEffect(() => {
+    const nav = navRef.current
+    const container = nav?.parentElement
+    if (!nav || !container || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() =>
+      container.style.setProperty('--spacing-section-nav', `${nav.offsetHeight}px`)
+    )
+    observer.observe(nav)
+    return () => {
+      observer.disconnect()
+      container.style.removeProperty('--spacing-section-nav')
+    }
+  }, [])
 
   const pathParts = pathname.split('/').filter(Boolean)
   const sectionFromUrl = monitorIdUrl
@@ -216,6 +249,23 @@ function QuestionNav({
     [router, save, sectionPayload]
   )
 
+  // Saved answers, for the note shown when hiding leaves the section without questions.
+  const { data: registrationAnswers } = useQuery({
+    ...siteQueries.registration(siteId),
+    enabled: !!siteId && sectionTarget === 'interventions' && areOptionalQuestionsHidden
+  })
+  const unansweredRequired = registrationAnswers
+    ? getSiteProgress(registrationAnswers).unanswered
+    : undefined
+  // The next section with a required question to answer, else the first one.
+  const nextRequiredSection = (() => {
+    const sections = (unansweredRequired ?? []).map(sectionOfQuestion)
+    return (
+      sections.find((section) => SECTION_NAMES.indexOf(section) > currentSectionNameIndex) ??
+      sections[0]
+    )
+  })()
+
   const overviewHref = `/sites/${siteId}/overview`
   const sectionHref = (section: SectionName | undefined) =>
     section ? `/sites/${siteId}/form/${section}` : undefined
@@ -251,18 +301,49 @@ function QuestionNav({
     <>
       <LoadingIndicatorOverlay isVisible={isPrivacySaving} />
       <div
+        ref={navRef}
         data-slot='question-nav'
+        // Hides the form's non-mandatory questions: see styles/hide-optional-questions.css.
+        data-hide-optional-questions={areOptionalQuestionsHidden || undefined}
         className={cn('sticky top-header z-3 flex flex-col bg-white', className)}
         {...props}>
-        <div className='flex h-section-nav flex-nowrap justify-between gap-1.25 py-2.5 text-[15px] max-[599px]:h-auto max-[599px]:flex-col-reverse'>
-          <div className='flex gap-2.5'>
+        {/* Privacy and save above the section controls, which wrap when their labels are long. */}
+        <div className='flex flex-col gap-2.5 py-2.5 text-[15px]'>
+          {/* The privacy select keeps its own width and the Save button's height. */}
+          <div className='flex justify-end gap-2.5'>
+            <Select<string>
+              items={privacyItems}
+              value={sectionPrivacy ?? null}
+              onValueChange={handleOnPrivacyChange}
+              disabled={isFormPrivacyDisabled}>
+              <SelectTrigger
+                id='form-privacy'
+                aria-label='Section privacy'
+                className='h-auto w-auto min-w-36 self-stretch rounded border-[#009b93] text-[15px] text-[#009b93] uppercase hover:bg-[#009b93] hover:text-white data-disabled:border-[#AFC4C3] data-disabled:bg-page data-disabled:text-[#AFC4C3] data-disabled:opacity-100 data-disabled:hover:bg-page'>
+                <SelectValue
+                  placeholder={componentLanguage.privacySelectUndefined}
+                  className='data-placeholder:text-current'
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {privacyItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value} className='uppercase'>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <ButtonSave isSaving={isFormSaving} onClick={handleInterventionFormSave} />
+          </div>
+          {/* One full-width line: back on the left, previous/next section on the right. */}
+          <div className='flex items-center gap-2.5'>
             <ButtonLinkOutline href={overviewHref} className={navLinkClassName}>
               <LuArrowLeft className='shrink-0' aria-hidden='true' />
               <span className={navButtonTextClassName}>{componentLanguage.returnToSite}</span>
             </ButtonLinkOutline>
             {/* Monitoring forms are separate entries, not steps: they only go back to the overview. */}
             {sectionTarget === 'monitors' ? null : (
-              <>
+              <div className='ml-auto flex gap-2.5'>
                 {sectionLink(
                   sectionHref(previousSection),
                   <>
@@ -288,38 +369,42 @@ function QuestionNav({
                     </>
                   )
                 )}
-              </>
+              </div>
             )}
           </div>
-          <div className='flex gap-2.5'>
-            <Select<string>
-              items={privacyItems}
-              value={sectionPrivacy ?? null}
-              onValueChange={handleOnPrivacyChange}
-              disabled={isFormPrivacyDisabled}>
-              <SelectTrigger
-                id='form-privacy'
-                aria-label='Section privacy'
-                className='h-full min-w-36 rounded border-[#009b93] text-[15px] text-[#009b93] uppercase hover:bg-[#009b93] hover:text-white data-disabled:border-[#AFC4C3] data-disabled:bg-page data-disabled:text-[#AFC4C3] data-disabled:opacity-100 data-disabled:hover:bg-page'>
-                <SelectValue
-                  placeholder={componentLanguage.privacySelectUndefined}
-                  className='data-placeholder:text-current'
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {privacyItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value} className='uppercase'>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <ButtonSave isSaving={isFormSaving} onClick={handleInterventionFormSave} />
-          </div>
+          <label className='flex cursor-pointer items-center gap-2 self-end text-base whitespace-nowrap text-text'>
+            <Checkbox
+              checked={areOptionalQuestionsHidden}
+              onCheckedChange={(checked) => setOptionalQuestionsHidden(checked)}
+            />
+            {componentLanguage.hideOptionalQuestions}
+          </label>
         </div>
         {isFormSaveError ? <ErrorText>{language.error.submit}</ErrorText> : null}
         {isPrivacySaveError ? <ErrorText>{componentLanguage.privacySaveError}</ErrorText> : null}
       </div>
+      {/* Shown by CSS only while hiding leaves the form without questions. */}
+      <Alert data-slot='no-mandatory-questions' variant='info' role='status' className='mt-2.5'>
+        <AlertDescription className='text-brand-900'>
+          {componentLanguage.noMandatoryQuestions}{' '}
+          {unansweredRequired?.length === 0 ? componentLanguage.allMandatoryAnswered : null}
+          {unansweredRequired?.length && isRegistrationSection(nextRequiredSection) ? (
+            <>
+              {componentLanguage.getMandatoryQuestionsLeft(unansweredRequired.length)}{' '}
+              <Link
+                href={sectionHref(nextRequiredSection) ?? overviewHref}
+                onClick={handleNavigateWithSave(sectionHref(nextRequiredSection) ?? overviewHref)}>
+                {
+                  FORM_NAMES_DICTIONARY_INTERVENTIONS[
+                    SECTION_NAMES_DICTIONARY_INTERVENTIONS[nextRequiredSection]
+                  ]
+                }
+              </Link>
+              .
+            </>
+          ) : null}
+        </AlertDescription>
+      </Alert>
     </>
   )
 }
