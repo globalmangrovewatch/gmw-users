@@ -26,11 +26,15 @@ function GlobalLayout({ children, isLanding = false, className, ...props }: Glob
   }
 
   return (
-    // The nav sits on the left from 599px (theme.layout.mediaQueryDesktop) up. It only shows
-    // once signed in, so leave room for it only then.
+    // The nav sits on the left from 599px (theme.layout.mediaQueryDesktop) up, in the first
+    // column, as wide as its labels need. It only shows once signed in.
     <TrainingEnvironmentFrame>
       <div
-        className={cn('flex flex-col', isLoggedIn && 'min-[599px]:ml-nav', className)}
+        className={cn(
+          'flex flex-col',
+          isLoggedIn && 'min-[599px]:grid min-[599px]:grid-cols-[auto_minmax(0,1fr)]',
+          className
+        )}
         {...props}>
         <Header />
         <main className='mt-header mb-5'>{children}</main>
