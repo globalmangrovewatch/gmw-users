@@ -1,5 +1,4 @@
 import '@/styles/globals.css'
-import '@/styles/hide-optional-questions.css'
 
 import type { Metadata, Viewport } from 'next'
 import { Open_Sans, Source_Code_Pro } from 'next/font/google'

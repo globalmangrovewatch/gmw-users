@@ -143,29 +143,6 @@ describe('QuestionNav', () => {
     })
   })
 
-  describe('height', () => {
-    it('gives the sticky question labels its real height when its labels wrap', () => {
-      let resize = () => {}
-      vi.stubGlobal(
-        'ResizeObserver',
-        class {
-          constructor(callback: () => void) {
-            resize = callback
-          }
-          observe() {}
-          disconnect() {}
-        }
-      )
-      renderNewForm('project-details')
-      const nav = document.querySelector<HTMLElement>('[data-slot="question-nav"]')!
-      Object.defineProperty(nav, 'offsetHeight', { configurable: true, value: 104 })
-
-      act(() => resize())
-
-      expect(nav.parentElement!.style.getPropertyValue('--spacing-section-nav')).toBe('104px')
-    })
-  })
-
   describe('date of a new monitoring form', () => {
     it('leaves 8.1 blank', async () => {
       const values = renderNewForm('management-status-and-effectiveness')

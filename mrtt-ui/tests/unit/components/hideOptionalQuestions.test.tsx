@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { compile } from 'tailwindcss'
 import type { ComponentProps, ReactNode } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 
@@ -34,11 +35,19 @@ vi.mock('next/link', () => ({
   }: ComponentProps<'a'> & { replace?: boolean; onNavigate?: unknown }) => <a {...props} />
 }))
 
-// The real stylesheet: hiding is done by CSS, so the tests check what it leaves visible.
-const stylesheet = readFileSync(
-  join(process.cwd(), 'src/styles/hide-optional-questions.css'),
-  'utf8'
-)
+const readSource = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
+
+/**
+ * Hiding is done by Tailwind classes with the custom variants of globals.css, so the tests build
+ * them the way Tailwind does (every word of the source is a candidate class) and check what they
+ * leave visible.
+ */
+const buildHidingStylesheet = async () => {
+  const customVariants = readSource('src/styles/globals.css').match(/^@custom-variant .*;$/gm)
+  const { build } = await compile(`${customVariants?.join('\n')}\n@tailwind utilities;`)
+  const sources = ['src/components/QuestionNav.tsx', 'src/components/form/layout.tsx']
+  return build(sources.flatMap((path) => readSource(path).split(/[\s'"`{}]+/)))
+}
 
 const { hideOptionalQuestions, noMandatoryQuestions, allMandatoryAnswered } = language.questionNav
 
@@ -104,9 +113,9 @@ const optionalQuestions = (
 )
 
 describe('hide non-mandatory questions', () => {
-  beforeAll(() => {
+  beforeAll(async () => {
     const style = document.createElement('style')
-    style.textContent = stylesheet
+    style.textContent = await buildHidingStylesheet()
     document.head.append(style)
   })
 

@@ -40,12 +40,15 @@ function FormLayout({ className, ...props }: ComponentProps<'form'>) {
   )
 }
 
-/** One question, on alternating row backgrounds. */
+/** One question, on alternating row backgrounds; hidden by "Hide non-mandatory questions" when optional. */
 function FormQuestionDiv({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot='form-question'
-      className={cn('flex flex-col bg-row-even p-3.75 [&:nth-of-type(odd)]:bg-row-odd', className)}
+      className={cn(
+        'flex flex-col bg-row-even p-3.75 optional-question-hidden:hidden [&:nth-of-type(odd)]:bg-row-odd',
+        className
+      )}
       {...props}
     />
   )

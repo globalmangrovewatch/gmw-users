@@ -5,9 +5,7 @@ import { useParams, usePathname, useRouter } from 'next/navigation'
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   type ComponentProps,
   type MouseEvent,
@@ -116,23 +114,6 @@ function QuestionNav({
   const router = useRouter()
   const pathname = usePathname()
   const areOptionalQuestionsHidden = useOptionalQuestionsHidden()
-  const navRef = useRef<HTMLDivElement>(null)
-
-  // The section controls wrap onto more lines when their labels are long (e.g. translated). The
-  // question labels stick under the nav, so they get its real height, not --spacing-section-nav.
-  useLayoutEffect(() => {
-    const nav = navRef.current
-    const container = nav?.parentElement
-    if (!nav || !container || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() =>
-      container.style.setProperty('--spacing-section-nav', `${nav.offsetHeight}px`)
-    )
-    observer.observe(nav)
-    return () => {
-      observer.disconnect()
-      container.style.removeProperty('--spacing-section-nav')
-    }
-  }, [])
 
   const pathParts = pathname.split('/').filter(Boolean)
   const sectionFromUrl = monitorIdUrl
@@ -301,9 +282,8 @@ function QuestionNav({
     <>
       <LoadingIndicatorOverlay isVisible={isPrivacySaving} />
       <div
-        ref={navRef}
         data-slot='question-nav'
-        // Hides the form's non-mandatory questions: see styles/hide-optional-questions.css.
+        // Hides the form's non-mandatory questions: the optional-question-hidden variant (globals.css).
         data-hide-optional-questions={areOptionalQuestionsHidden || undefined}
         className={cn('sticky top-header z-3 flex flex-col bg-white', className)}
         {...props}>
@@ -355,7 +335,7 @@ function QuestionNav({
                 <SelectTrigger
                   id='form-privacy'
                   aria-label='Section privacy'
-                  className='h-auto w-auto min-w-36 self-stretch rounded border-[#009b93] text-[15px] text-[#009b93] uppercase hover:bg-[#009b93] hover:text-white data-disabled:border-[#AFC4C3] data-disabled:bg-page data-disabled:text-[#AFC4C3] data-disabled:opacity-100 data-disabled:hover:bg-page'>
+                  className='h-auto w-auto gap-0.5 self-stretch rounded border-[#009b93] text-[15px] text-[#009b93] uppercase hover:bg-[#009b93] hover:text-white data-disabled:border-[#AFC4C3] data-disabled:bg-page data-disabled:text-[#AFC4C3] data-disabled:opacity-100 data-disabled:hover:bg-page'>
                   <SelectValue
                     placeholder={componentLanguage.privacySelectUndefined}
                     className='data-placeholder:text-current'
@@ -383,9 +363,12 @@ function QuestionNav({
         {isFormSaveError ? <ErrorText>{language.error.submit}</ErrorText> : null}
         {isPrivacySaveError ? <ErrorText>{componentLanguage.privacySaveError}</ErrorText> : null}
       </div>
-      {/* Shown by CSS only while hiding leaves the form without questions. */}
-      <Alert data-slot='no-mandatory-questions' variant='info' role='status' className='mt-2.5'>
-        <AlertDescription className='text-brand-900'>
+      <Alert
+        data-slot='no-mandatory-questions'
+        variant='info'
+        role='status'
+        className='mt-2.5 hidden no-question-left:grid'>
+        <AlertDescription className='block text-brand-900'>
           {componentLanguage.noMandatoryQuestions}{' '}
           {unansweredRequired?.length === 0 ? componentLanguage.allMandatoryAnswered : null}
           {unansweredRequired?.length && isRegistrationSection(nextRequiredSection) ? (
