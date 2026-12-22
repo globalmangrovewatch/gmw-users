@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import type { ComponentProps } from 'react'
+import { useLayoutEffect, useRef, type ComponentProps } from 'react'
 import type { IconType } from 'react-icons'
 import { LuGlobe, LuMap, LuUsers } from 'react-icons/lu'
 
@@ -18,11 +18,29 @@ const links: { href: string; label: string; Icon: IconType }[] = [
 /** Main navigation: a bottom bar on mobile, a left sidebar from 599px up. */
 function MobileFooter({ className, ...props }: Omit<ComponentProps<'footer'>, 'children'>) {
   const pathname = usePathname()
+  const footerRef = useRef<HTMLElement>(null)
+
+  // The sidebar grows to fit its labels (e.g. translated) instead of letting them overflow. The
+  // layout leaves room for it with --spacing-nav, so that gets its real width.
+  useLayoutEffect(() => {
+    const footer = footerRef.current
+    const layout = footer?.parentElement
+    if (!footer || !layout || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() =>
+      layout.style.setProperty('--spacing-nav', `${footer.offsetWidth}px`)
+    )
+    observer.observe(footer)
+    return () => {
+      observer.disconnect()
+      layout.style.removeProperty('--spacing-nav')
+    }
+  }, [])
 
   return (
     <footer
+      ref={footerRef}
       className={cn(
-        'fixed bottom-0 z-2 flex w-full justify-around border-t border-[#009b93] bg-white py-0.5 uppercase min-[599px]:top-header min-[599px]:left-0 min-[599px]:w-nav min-[599px]:flex-col min-[599px]:justify-between min-[599px]:border-t-0 min-[599px]:border-r min-[599px]:py-2',
+        'fixed bottom-0 z-2 flex w-full justify-around border-t border-[#009b93] bg-white py-0.5 uppercase min-[599px]:top-header min-[599px]:left-0 min-[599px]:w-max min-[599px]:min-w-nav-min min-[599px]:flex-col min-[599px]:justify-between min-[599px]:border-t-0 min-[599px]:border-r min-[599px]:py-2',
         className
       )}
       {...props}>
