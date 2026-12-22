@@ -94,8 +94,8 @@ type QuestionNavProps = Omit<ComponentProps<'div'>, 'children'> & {
 }
 
 /**
- * Sticky bar above a section form: privacy and save on top; then back to the site and
- * previous/next section (registration sections only); then hide non-mandatory questions.
+ * Sticky bar above a section form: back to the site, previous/next section (registration
+ * sections only), privacy and save; below them hide non-mandatory questions.
  */
 function QuestionNav({
   isFormSaving,
@@ -307,43 +307,17 @@ function QuestionNav({
         data-hide-optional-questions={areOptionalQuestionsHidden || undefined}
         className={cn('sticky top-header z-3 flex flex-col bg-white', className)}
         {...props}>
-        {/* Privacy and save above the section controls, which wrap when their labels are long. */}
         <div className='flex flex-col gap-2.5 py-2.5 text-[15px]'>
-          {/* The privacy select keeps its own width and the Save button's height. */}
-          <div className='flex justify-end gap-2.5'>
-            <Select<string>
-              items={privacyItems}
-              value={sectionPrivacy ?? null}
-              onValueChange={handleOnPrivacyChange}
-              disabled={isFormPrivacyDisabled}>
-              <SelectTrigger
-                id='form-privacy'
-                aria-label='Section privacy'
-                className='h-auto w-auto min-w-36 self-stretch rounded border-[#009b93] text-[15px] text-[#009b93] uppercase hover:bg-[#009b93] hover:text-white data-disabled:border-[#AFC4C3] data-disabled:bg-page data-disabled:text-[#AFC4C3] data-disabled:opacity-100 data-disabled:hover:bg-page'>
-                <SelectValue
-                  placeholder={componentLanguage.privacySelectUndefined}
-                  className='data-placeholder:text-current'
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {privacyItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value} className='uppercase'>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <ButtonSave isSaving={isFormSaving} onClick={handleInterventionFormSave} />
-          </div>
-          {/* One full-width line: back on the left, previous/next section on the right. */}
-          <div className='flex items-center gap-2.5'>
+          {/* Back and previous/next section on the left, privacy and save on the right. When the
+              labels are long they wrap: the section buttons stay left, privacy and save right. */}
+          <div className='flex flex-wrap items-center gap-2.5'>
             <ButtonLinkOutline href={overviewHref} className={navLinkClassName}>
               <LuArrowLeft className='shrink-0' aria-hidden='true' />
               <span className={navButtonTextClassName}>{componentLanguage.returnToSite}</span>
             </ButtonLinkOutline>
             {/* Monitoring forms are separate entries, not steps: they only go back to the overview. */}
             {sectionTarget === 'monitors' ? null : (
-              <div className='ml-auto flex gap-2.5'>
+              <div className='flex gap-2.5'>
                 {sectionLink(
                   sectionHref(previousSection),
                   <>
@@ -371,6 +345,32 @@ function QuestionNav({
                 )}
               </div>
             )}
+            {/* The privacy select keeps its own width and the Save button's height. */}
+            <div className='ml-auto flex gap-2.5'>
+              <Select<string>
+                items={privacyItems}
+                value={sectionPrivacy ?? null}
+                onValueChange={handleOnPrivacyChange}
+                disabled={isFormPrivacyDisabled}>
+                <SelectTrigger
+                  id='form-privacy'
+                  aria-label='Section privacy'
+                  className='h-auto w-auto min-w-36 self-stretch rounded border-[#009b93] text-[15px] text-[#009b93] uppercase hover:bg-[#009b93] hover:text-white data-disabled:border-[#AFC4C3] data-disabled:bg-page data-disabled:text-[#AFC4C3] data-disabled:opacity-100 data-disabled:hover:bg-page'>
+                  <SelectValue
+                    placeholder={componentLanguage.privacySelectUndefined}
+                    className='data-placeholder:text-current'
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {privacyItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value} className='uppercase'>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <ButtonSave isSaving={isFormSaving} onClick={handleInterventionFormSave} />
+            </div>
           </div>
           <label className='flex cursor-pointer items-center gap-2 self-end text-base whitespace-nowrap text-text'>
             <Checkbox

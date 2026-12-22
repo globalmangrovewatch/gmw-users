@@ -42,13 +42,13 @@
   --text-2xl: 1.5625rem; /* 25px */
   --text-3xl: 1.875rem; /* 30px */
 
-  /* Layout: h-header, h-footer, w-nav, max-w-content, desktop. section-nav: the three-line
+  /* Layout: h-header, h-footer, w-nav, max-w-content, desktop. section-nav: the two-line
      QuestionNav height, replaced by its measured height. */
   --spacing-header: 70px;
   --spacing-footer: 60px;
   --spacing-nav-min: 180px; /* sidebar's narrowest width; it grows to fit translated labels */
   --spacing-nav: var(--spacing-nav-min); /* replaced by the sidebar's measured width */
-  --spacing-section-nav: 137px;
+  --spacing-section-nav: 103px;
   --container-content: 960px;
   --breakpoint-desktop: 600px;
 

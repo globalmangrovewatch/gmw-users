@@ -370,8 +370,8 @@ const questionNav = {
   getMandatoryQuestionsLeft: (count: number) =>
     `${count} mandatory ${count === 1 ? 'question is' : 'questions are'} left to complete the site. The next one is in`,
   noMandatoryQuestions: 'This section has no mandatory questions.',
-  nextSection: 'Next Section',
-  previousSection: 'Previous Section',
+  nextSection: 'Next',
+  previousSection: 'Previous',
   privacySaveError: "Saving this section's privacy failed. Please try again.",
   privacySavingSuccess: success.getEditThingSuccessMessage("This section's privacy"),
   privacySelectUndefined: 'Select Privacy',

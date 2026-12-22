@@ -171,7 +171,7 @@ describe('hide non-mandatory questions', () => {
     expect(screen.getByText('Optional question')).not.toBeVisible()
   })
 
-  it('sits below Return, Previous and Next in a registration section', () => {
+  it('comes after Return, Previous and Next in a registration section', () => {
     renderSection('site-background', mixedQuestions)
     const next = screen.getByRole('link', { name: language.questionNav.nextSection })
     const checkbox = screen.getByRole('checkbox', { name: hideOptionalQuestions })
