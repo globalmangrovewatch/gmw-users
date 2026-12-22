@@ -18,6 +18,7 @@ import { SiteFormHeader } from '@/components/form/SiteFormHeader'
 import FormValidationMessageIfErrors from '@/components/FormValidationMessageIfErrors'
 import LoadingIndicator from '@/components/LoadingIndicator'
 import QuestionNav from '@/components/QuestionNav'
+import RequiredIndicator from '@/components/RequiredIndicator'
 import { Button } from '@/components/ui/button'
 import { MultiCombobox } from '@/components/ui/combobox'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
@@ -26,6 +27,7 @@ import { ErrorText } from '@/components/ui/typography'
 import { siteInterventions as questions } from '@/data/questions'
 import { propaguleOptions, seedlingOptions } from '@/data/siteInterventionOptions'
 import type { RegistrationFormValues } from '@/forms/schemas'
+import { hasInterventionDuration } from '@/forms/schemas/siteInterventions'
 import language from '@/language'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import organizeMangroveSpeciesList from '@/library/organizeMangroveSpeciesList'
@@ -135,6 +137,7 @@ function SiteInterventionsForm() {
   } = useFieldArray({ name: 'mangroveAssociatedSpecies', control })
 
   const biophysicalInterventions = useWatch({ control, name: 'biophysicalInterventionsUsed' })
+  const interventionDuration = useWatch({ control, name: 'biophysicalInterventionDuration' })
   const localParticipantTraining = useWatch({ control, name: 'localParticipantTraining' })
   const countries = useWatch({ control, name: 'countries' })
 
@@ -192,7 +195,7 @@ function SiteInterventionsForm() {
   }
 
   const selectedInterventions = biophysicalInterventions?.selectedValues ?? []
-  const showDuration = !selectedInterventions.includes('None')
+  const showDuration = hasInterventionDuration(biophysicalInterventions)
   const showSpeciesQuestions = plantingInterventions.some((i) => selectedInterventions.includes(i))
 
   if (isLoading) return <LoadingIndicator />
@@ -249,6 +252,7 @@ function SiteInterventionsForm() {
             options={[...questions.biophysicalInterventionsUsed.options]}
             question={questions.biophysicalInterventionsUsed.question}
             shouldAddOtherOptionWithClarification
+            exclusiveOptions={['None']}
             required
           />
           <ErrorText>{errors.biophysicalInterventionsUsed?.message}</ErrorText>
@@ -258,6 +262,7 @@ function SiteInterventionsForm() {
           <FormQuestionDiv>
             <p className={stickyFormLabelClassName}>
               {questions.biophysicalInterventionDuration.question}
+              <RequiredIndicator />
             </p>
             <div className='flex max-w-80 flex-col gap-4'>
               {(['startDate', 'endDate'] as const).map((key) => (
@@ -271,6 +276,8 @@ function SiteInterventionsForm() {
                         <DatePickerUtc
                           label={`Intervention ${key === 'startDate' ? 'start' : 'end'} date`}
                           field={field}
+                          minDate={key === 'endDate' ? interventionDuration?.startDate : undefined}
+                          maxDate={key === 'startDate' ? interventionDuration?.endDate : undefined}
                         />
                       </FormControl>
                       <FormMessage />

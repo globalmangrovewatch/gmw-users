@@ -112,6 +112,16 @@ export function useDeleteSite(siteId: SiteId) {
   })
 }
 
+// The API removes the site's registration and monitoring answers and its area. Not exact, so the
+// site's details, registration answers and monitoring forms are all refetched.
+export function useClearSiteAnswers(siteId: SiteId) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.delete(`/sites/${siteId}/answers`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: siteKeys.detail(siteId) })
+  })
+}
+
 export function useDeleteMonitor(siteId: SiteId) {
   const queryClient = useQueryClient()
   return useMutation({

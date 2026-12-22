@@ -57,6 +57,41 @@ describe('shared form primitives', () => {
     expect(onChange).toHaveBeenCalledWith('2026-11-04T00:00:00.000Z')
   })
 
+  it('DatePickerUtc blocks days before minDate', async () => {
+    const user = userEvent.setup()
+    render(
+      <DatePickerUtc
+        label='End date'
+        field={{ value: null, onChange: vi.fn<(value: string | null) => void>() }}
+        minDate='2026-11-10T00:00:00.000Z'
+      />
+    )
+
+    await user.click(screen.getByRole('button', { name: 'End date' }))
+    // Opens on the min date's month.
+    expect(await screen.findByRole('button', { name: /November 9th, 2026/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /November 10th, 2026/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /November 11th, 2026/ })).toBeEnabled()
+  })
+
+  it('DatePickerUtc blocks days after maxDate', async () => {
+    const user = userEvent.setup()
+    render(
+      <DatePickerUtc
+        label='Start date'
+        field={{
+          value: '2026-11-02T00:00:00.000Z',
+          onChange: vi.fn<(value: string | null) => void>()
+        }}
+        maxDate='2026-11-10T00:00:00.000Z'
+      />
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Start date' }))
+    expect(await screen.findByRole('button', { name: /November 10th, 2026/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /November 11th, 2026/ })).toBeDisabled()
+  })
+
   it('DatePickerUtc discards the picked day on Cancel', async () => {
     const onChange = vi.fn<(value: string | null) => void>()
     const user = userEvent.setup()

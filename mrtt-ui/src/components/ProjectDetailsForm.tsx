@@ -62,6 +62,11 @@ function ProjectDetailsForm() {
   // Saved answers may hold 'true' / 'false' strings; the radio group stores booleans.
   const hasProjectEndDate = useWatch({ control: form.control, name: 'hasProjectEndDate' })
   const showEndDateInput = hasProjectEndDate === true || hasProjectEndDate === 'true'
+  // The end date keeps a default value while hidden, so it only limits the start date when shown.
+  const [projectStartDate, projectEndDate] = useWatch({
+    control: form.control,
+    name: ['projectStartDate', 'projectEndDate']
+  })
 
   useInitializeQuestionMappedForm({ siteId, key: 'projectDetails', form })
 
@@ -100,7 +105,11 @@ function ProjectDetailsForm() {
                   {questions.projectStartDate.question}
                 </FormLabel>
                 <FormControl>
-                  <DatePickerUtc label='date' field={field} />
+                  <DatePickerUtc
+                    label='date'
+                    field={field}
+                    maxDate={showEndDateInput ? projectEndDate : undefined}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -148,7 +157,7 @@ function ProjectDetailsForm() {
                     {questions.projectEndDate.question}
                   </FormLabel>
                   <FormControl>
-                    <DatePickerUtc label='date' field={field} />
+                    <DatePickerUtc label='date' field={field} minDate={projectStartDate} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

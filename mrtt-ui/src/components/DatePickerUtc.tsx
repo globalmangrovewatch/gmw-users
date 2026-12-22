@@ -20,6 +20,10 @@ type DatePickerUtcProps = Omit<ComponentProps<typeof PopoverTrigger>, 'children'
   label?: string
   /** Replaces `field.onChange`. Receives the same `…T00:00:00.000Z` string. */
   onChange?: (value: string | null) => void
+  /** Days before this one can't be picked, e.g. the start date for an end date picker. */
+  minDate?: unknown
+  /** Days after this one can't be picked, e.g. the end date for a start date picker. */
+  maxDate?: unknown
 }
 
 /** "Wed, Nov 18", the picker header's date. */
@@ -35,9 +39,23 @@ const formatHeaderDate = (date: Date) =>
  * Picks a calendar day and stores it as an ISO string at UTC midnight. Like the MUI picker it
  * replaced, clicking a day only previews it in the header; OK saves it, Cancel discards it.
  */
-function DatePickerUtc({ field, label, onChange, className, ...triggerProps }: DatePickerUtcProps) {
+function DatePickerUtc({
+  field,
+  label,
+  onChange,
+  minDate,
+  maxDate,
+  className,
+  ...triggerProps
+}: DatePickerUtcProps) {
   const [open, setOpen] = useState(false)
   const selected = parseIsoDay(field.value)
+  const minDay = parseIsoDay(minDate)
+  const maxDay = parseIsoDay(maxDate)
+  const disabledDays = [
+    ...(minDay ? [{ before: minDay }] : []),
+    ...(maxDay ? [{ after: maxDay }] : [])
+  ]
   const [draft, setDraft] = useState<Date | undefined>(selected)
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -83,7 +101,8 @@ function DatePickerUtc({ field, label, onChange, className, ...triggerProps }: D
             mode='single'
             timeZone='UTC'
             selected={draft}
-            defaultMonth={draft}
+            defaultMonth={draft ?? minDay ?? maxDay}
+            disabled={disabledDays}
             onSelect={setDraft}
           />
           <div className='flex justify-end gap-2 px-2 pb-2'>

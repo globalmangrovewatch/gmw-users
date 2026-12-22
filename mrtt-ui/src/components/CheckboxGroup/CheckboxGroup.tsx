@@ -51,6 +51,8 @@ type CheckboxGroupProps = Omit<
     value?: CheckboxGroupValue | null
     onChange: (value: CheckboxGroupChange) => void
     optionsExcludedFromShowingSelectedMarkup?: string[]
+    /** Options that can't be combined with others (e.g. "None"): picking one clears the rest, and vice versa. */
+    exclusiveOptions?: string[]
     /** Adds an "Other" checkbox with a text input for the clarification. */
     shouldAddOtherOptionWithClarification?: boolean
     /** Rendered under each checked option (and under "Other" when it's checked). */
@@ -91,6 +93,7 @@ function CheckboxGroup({
   onChange,
   onBlur,
   optionsExcludedFromShowingSelectedMarkup = [],
+  exclusiveOptions = [],
   shouldAddOtherOptionWithClarification = false,
   SelectedMarkup,
   shouldReturnEvent = false,
@@ -118,11 +121,27 @@ function CheckboxGroup({
   const handleValueChange = (nextSelectedValues: string[]) => {
     const added = nextSelectedValues.find((item) => !selectedValues.includes(item))
     const removed = selectedValues.find((item) => !nextSelectedValues.includes(item))
+    const event = { target: { value: added ?? removed ?? '', checked: added !== undefined } }
 
+    if (added !== undefined && exclusiveOptions.includes(added)) {
+      emit({ selectedValues: [added], isOtherChecked: false }, event)
+      return
+    }
     emit(
-      { selectedValues: nextSelectedValues },
-      { target: { value: added ?? removed ?? '', checked: added !== undefined } }
+      {
+        selectedValues: added
+          ? nextSelectedValues.filter((item) => !exclusiveOptions.includes(item))
+          : nextSelectedValues
+      },
+      event
     )
+  }
+
+  const handleOtherChange = (checked: boolean) => {
+    const next: Parameters<typeof emit>[0] = { isOtherChecked: checked }
+    if (checked)
+      next.selectedValues = selectedValues.filter((item) => !exclusiveOptions.includes(item))
+    emit(next, { target: { value: 'other', checked } })
   }
 
   return (
@@ -159,9 +178,7 @@ function CheckboxGroup({
               id={`${id}-other`}
               checked={isOtherChecked}
               onBlur={onBlur}
-              onCheckedChange={(checked) =>
-                emit({ isOtherChecked: checked }, { target: { value: 'other', checked } })
-              }
+              onCheckedChange={handleOtherChange}
             />
             {language.form.checkboxGroupOtherLabel}
           </label>

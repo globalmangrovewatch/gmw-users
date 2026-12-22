@@ -30,6 +30,7 @@ import { downloadSiteReport, siteQueries } from '@/queries/sites'
 import type { MonitoringForm } from '@/types/api'
 
 import AddMonitoringSectionMenu from './AddMonitoringSectionMenu'
+import ClearSiteResponses from './ClearSiteResponses'
 import DeleteSite from './DeleteSite'
 import ProgressTracker from './ProgressTracker'
 import MonitoringFormsList from './MonitoringFormsList'
@@ -120,6 +121,7 @@ function SiteOverview() {
         </div>
         <ButtonContainer>
           <DownloadDataMenu label={pageLanguage.downloadSiteData} onSelect={handleDownload} />
+          {site ? <ClearSiteResponses site={site} /> : null}
           <LinkLooksLikeButtonSecondary href={`/sites/${siteId}/edit`}>
             <MdSettings className='size-6 shrink-0' aria-hidden='true' /> {pageLanguage.settings}
           </LinkLooksLikeButtonSecondary>
@@ -139,7 +141,11 @@ function SiteOverview() {
       ) : (
         <RowCenterCenter>{pageLanguage.noMonitoringSections}</RowCenterCenter>
       )}
-      {site ? <DeleteSite site={site} /> : null}
+      {site ? (
+        <div className='flex justify-end pt-10'>
+          <DeleteSite site={site} />
+        </div>
+      ) : null}
     </ContentWrapper>
   )
 }

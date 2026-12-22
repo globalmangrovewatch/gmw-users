@@ -1,4 +1,5 @@
-import { isTrue } from '@/forms/schemas/fields'
+import { isEmpty, isTrue } from '@/forms/schemas/fields'
+import { hasInterventionDuration } from '@/forms/schemas/siteInterventions'
 import type { RegistrationAnswer } from '@/types/api'
 
 type Answers = Map<string, unknown>
@@ -7,6 +8,13 @@ type RequiredQuestion = {
   questionId: string
   /** Counts only when this returns true, e.g. the end date only when the project has one. */
   appliesWhen?: (answers: Answers) => boolean
+  /** Replaces `isAnswered` for answers that hold several parts, e.g. a start and an end date. */
+  isAnswered?: (value: unknown) => boolean
+}
+
+const hasBothDates = (value: unknown) => {
+  const { startDate, endDate } = (value ?? {}) as { startDate?: unknown; endDate?: unknown }
+  return !isEmpty(startDate) && !isEmpty(endDate)
 }
 
 // The registration and intervention questions marked as required (asterisk) in the forms.
@@ -19,6 +27,11 @@ export const REQUIRED_QUESTIONS: RequiredQuestion[] = [
   { questionId: '3.1' }, // Ecological aims
   { questionId: '3.2' }, // Socio-economic aims
   { questionId: '6.2' }, // Biophysical interventions
+  {
+    questionId: '6.2a', // Duration of the biophysical interventions: start and end date
+    appliesWhen: (answers) => hasInterventionDuration(answers.get('6.2')),
+    isAnswered: hasBothDates
+  },
   { questionId: '6.4' } // Other activities implemented
 ]
 
@@ -54,7 +67,9 @@ export const getSiteProgress = (registrationAnswers: RegistrationAnswer[]): Site
     registrationAnswers.map(({ question_id, answer_value }) => [question_id, answer_value])
   )
   const applicable = REQUIRED_QUESTIONS.filter(({ appliesWhen }) => appliesWhen?.(answers) ?? true)
-  const answered = applicable.filter(({ questionId }) => isAnswered(answers.get(questionId))).length
+  const answered = applicable.filter((question) =>
+    (question.isAnswered ?? isAnswered)(answers.get(question.questionId))
+  ).length
   const total = applicable.length
   return {
     answered,

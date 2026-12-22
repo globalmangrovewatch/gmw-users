@@ -7,6 +7,7 @@ const complete = [
   { question_id: '3.1', answer_value: { selectedValues: ['Restore habitat'] } },
   { question_id: '3.2', answer_value: { selectedValues: [], otherValue: 'Tourism' } },
   { question_id: '6.2', answer_value: { selectedValues: ['Planting'] } },
+  { question_id: '6.2a', answer_value: { startDate: '2026-02-01', endDate: '2026-06-01' } },
   { question_id: '6.4', answer_value: { selectedValues: ['Patrols'] } }
 ]
 
@@ -24,13 +25,13 @@ describe('isAnswered', () => {
 
 describe('getSiteProgress', () => {
   it('is 0% and not completed without answers', () => {
-    expect(getSiteProgress([])).toEqual({ answered: 0, total: 7, percent: 0, completed: false })
+    expect(getSiteProgress([])).toEqual({ answered: 0, total: 8, percent: 0, completed: false })
   })
 
   it('is completed when every required question is answered', () => {
     expect(getSiteProgress(complete)).toEqual({
-      answered: 7,
-      total: 7,
+      answered: 8,
+      total: 8,
       percent: 100,
       completed: true
     })
@@ -41,9 +42,9 @@ describe('getSiteProgress', () => {
       answer.question_id === '1.1b' ? { ...answer, answer_value: 'true' } : answer
     )
     expect(getSiteProgress(withEndDate)).toEqual({
-      answered: 7,
-      total: 8,
-      percent: 87,
+      answered: 8,
+      total: 9,
+      percent: 88,
       completed: false
     })
   })
@@ -56,11 +57,31 @@ describe('getSiteProgress', () => {
       { question_id: '1.1c', answer_value: '2027-01-01' }
     ]
     expect(getSiteProgress(withEndDate)).toEqual({
-      answered: 8,
-      total: 8,
+      answered: 9,
+      total: 9,
       percent: 100,
       completed: true
     })
+  })
+
+  it('needs both intervention dates', () => {
+    const startOnly = complete.map((answer) =>
+      answer.question_id === '6.2a'
+        ? { ...answer, answer_value: { startDate: '2026-02-01', endDate: null } }
+        : answer
+    )
+    expect(getSiteProgress(startOnly)).toMatchObject({ answered: 7, total: 8, completed: false })
+  })
+
+  it('skips the intervention dates when no biophysical interventions were used', () => {
+    const none = complete
+      .filter((answer) => answer.question_id !== '6.2a')
+      .map((answer) =>
+        answer.question_id === '6.2'
+          ? { ...answer, answer_value: { selectedValues: ['None'] } }
+          : answer
+      )
+    expect(getSiteProgress(none)).toMatchObject({ answered: 7, total: 7, completed: true })
   })
 
   it('ignores answers to questions that are not required', () => {
