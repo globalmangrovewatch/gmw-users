@@ -23,7 +23,7 @@ import { ErrorText } from '@/components/ui/typography'
 import { preRestorationAssessment as questions } from '@/data/questions'
 import type { RegistrationFormValues } from '@/forms/schemas'
 import language from '@/language'
-import { findRegistationDataItem } from '@/library/findDataItems'
+import { findRegistrationDataItem } from '@/library/findDataItems'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import organizeMangroveSpeciesList from '@/library/organizeMangroveSpeciesList'
 import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
@@ -84,11 +84,11 @@ function PreRestorationAssessmentForm() {
   // Species come from the countries answered in Site details (1.2).
   const loadServerData = useCallback(
     (answers: RegistrationAnswer[]) => {
-      const countries = findRegistationDataItem(answers, '1.2')
+      const countries = findRegistrationDataItem(answers, '1.2')
       if (Array.isArray(countries) && countries.length) {
         setMangroveSpeciesList(organizeMangroveSpeciesList(countries as SiteCountry[]))
       }
-      const measurements = findRegistationDataItem(answers, '5.3g')
+      const measurements = findRegistrationDataItem(answers, '5.3g')
       if (!Array.isArray(measurements) || !measurements.length) {
         measurementReplace(defaultMeasurementsTaken)
       }

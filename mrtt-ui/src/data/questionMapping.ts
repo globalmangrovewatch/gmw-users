@@ -81,7 +81,7 @@ export const questionMapping = {
   socioeconomicGovernanceStatusAndOutcomes: {
     dateOfOutcomesAssessment: '9.1',
     changeInGovernance: '9.2',
-    currentGovenance: '9.2a',
+    currentGovernance: '9.2a',
     changeInTenureArrangement: '9.3',
     currentLandOwnership: '9.3a',
     rightsToLandInLaw: '9.3b',

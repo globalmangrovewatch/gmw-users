@@ -191,7 +191,7 @@ export const sectionAnswers = {
   socioeconomicGovernanceStatusAndOutcomes: {
     dateOfOutcomesAssessment: '2024-03-01T00:00:00.000Z',
     changeInGovernance: 'No',
-    currentGovenance: { selectedValues: ['Community-based management'], isOtherChecked: false },
+    currentGovernance: { selectedValues: ['Community-based management'], isOtherChecked: false },
     changeInTenureArrangement: 'No',
     currentLandOwnership: { selectedValues: ['Public'], isOtherChecked: false },
     rightsToLandInLaw: 'Yes',

@@ -1,4 +1,4 @@
-import { RowSpaceBetween, TableAlertnatingRows, WideTh } from '@/components/ui/layout'
+import { RowSpaceBetween, TableAlternatingRows, WideTh } from '@/components/ui/layout'
 import { Link, SmallUpperCase } from '@/components/ui/typography'
 import MONITORING_FORM_CONSTANTS from '@/constants/monitoringFormConstants'
 import { formatIsoDay, parseIsoDay } from '@/lib/dates'
@@ -18,7 +18,7 @@ type MonitoringFormsListProps = {
 /** The site's saved monitoring forms, each linking to its edit page, with its date. */
 function MonitoringFormsList({ monitoringFormsSortedByDate, siteId }: MonitoringFormsListProps) {
   return (
-    <TableAlertnatingRows>
+    <TableAlternatingRows>
       <tbody>
         {monitoringFormsSortedByDate.map(({ id, form_type, monitoring_date }) => {
           const { label, urlSegment } = MONITORING_FORM_CONSTANTS[form_type] ?? {}
@@ -34,7 +34,7 @@ function MonitoringFormsList({ monitoringFormsSortedByDate, siteId }: Monitoring
           )
         })}
       </tbody>
-    </TableAlertnatingRows>
+    </TableAlternatingRows>
   )
 }
 

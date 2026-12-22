@@ -59,6 +59,8 @@ export type SiteProgress = {
   /** 0 to 100, rounded down so a site shows 100% only when it is complete. */
   percent: number
   completed: boolean
+  /** Ids of the required questions still to answer, in form order. */
+  unanswered: string[]
 }
 
 /** How many of the site's required questions are answered. */
@@ -67,14 +69,16 @@ export const getSiteProgress = (registrationAnswers: RegistrationAnswer[]): Site
     registrationAnswers.map(({ question_id, answer_value }) => [question_id, answer_value])
   )
   const applicable = REQUIRED_QUESTIONS.filter(({ appliesWhen }) => appliesWhen?.(answers) ?? true)
-  const answered = applicable.filter((question) =>
-    (question.isAnswered ?? isAnswered)(answers.get(question.questionId))
-  ).length
+  const unanswered = applicable
+    .filter((question) => !(question.isAnswered ?? isAnswered)(answers.get(question.questionId)))
+    .map(({ questionId }) => questionId)
   const total = applicable.length
+  const answered = total - unanswered.length
   return {
     answered,
     total,
     percent: Math.floor((answered / total) * 100),
-    completed: answered === total
+    completed: answered === total,
+    unanswered
   }
 }

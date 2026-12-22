@@ -15,14 +15,18 @@ const links: { href: string; label: string; Icon: IconType }[] = [
   { href: '/organizations', label: 'Organizations', Icon: LuUsers }
 ]
 
-/** Main navigation: a bottom bar on mobile, a left sidebar from 599px up. */
+/**
+ * Main navigation: a bottom bar on mobile, a left sidebar from 599px up. The sidebar is the first
+ * column of GlobalLayout's grid, so it grows to fit its labels (e.g. translated) and the content
+ * moves over with it. It sticks under the header, as tall as the screen (or training frame) below it.
+ */
 function MobileFooter({ className, ...props }: Omit<ComponentProps<'footer'>, 'children'>) {
   const pathname = usePathname()
 
   return (
     <footer
       className={cn(
-        'fixed bottom-0 z-2 flex w-full justify-around border-t border-[#009b93] bg-white py-0.5 uppercase min-[599px]:top-header min-[599px]:left-0 min-[599px]:w-nav min-[599px]:flex-col min-[599px]:justify-between min-[599px]:border-t-0 min-[599px]:border-r min-[599px]:py-2',
+        'fixed bottom-0 z-2 flex w-full justify-around border-t border-[#009b93] bg-white py-0.5 uppercase min-[599px]:sticky min-[599px]:top-header min-[599px]:bottom-auto min-[599px]:col-start-1 min-[599px]:row-start-1 min-[599px]:mt-header min-[599px]:h-[calc(100cqh-var(--spacing-header))] min-[599px]:w-auto min-[599px]:min-w-nav min-[599px]:flex-col min-[599px]:justify-between min-[599px]:border-t-0 min-[599px]:border-r min-[599px]:py-2',
         className
       )}
       {...props}>

@@ -31,9 +31,10 @@ function TrainingEnvironmentFrame({ children, className, ...props }: ComponentPr
         <PopoverContent className='max-w-xs p-3 text-sm'>{pageLanguage.description}</PopoverContent>
       </Popover>
       {/* The transform makes this card the containing block of the app's fixed header and
-          sidebar, so they sit inside the frame instead of over it. */}
+          sidebar, so they sit inside the frame instead of over it. The scroll area is a size
+          container, so the sidebar's 100cqh is the frame's height, not the screen's. */}
       <div className='relative w-full flex-1 transform-gpu overflow-hidden rounded-2xl bg-white'>
-        <div className='h-full overflow-y-auto'>{children}</div>
+        <div className='h-full overflow-y-auto [container-type:size]'>{children}</div>
       </div>
     </div>
   )

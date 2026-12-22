@@ -11,7 +11,7 @@ import LoadingIndicatorOverlay from '@/components/LoadingIndicatorOverlay'
 import { Button } from '@/components/ui/button'
 import {
   ContentWrapper,
-  TableAlertnatingRows,
+  TableAlternatingRows,
   TdCenter,
   ThCenter,
   TitleAndActionContainer
@@ -82,7 +82,7 @@ function ManageOrganizationUsers() {
           </ButtonLink>
         </TitleAndActionContainer>
         <PageSubtitle>{organizationName}</PageSubtitle>
-        <TableAlertnatingRows>
+        <TableAlternatingRows>
           <tbody>
             <tr>
               <th>{pageLanguage.usersTable.name}</th>
@@ -131,7 +131,7 @@ function ManageOrganizationUsers() {
               )
             })}
           </tbody>
-        </TableAlertnatingRows>
+        </TableAlternatingRows>
       </ContentWrapper>
       <ConfirmPrompt
         isOpen={!!userToDelete}

@@ -28,7 +28,7 @@ import { ecologicalStatusOutcomes as questions } from '@/data/questions'
 import type { RegistrationFormValues } from '@/forms/schemas'
 import { useLoadErrorToast } from '@/hooks/useLoadErrorToast'
 import language from '@/language'
-import { findRegistationDataItem } from '@/library/findDataItems'
+import { findRegistrationDataItem } from '@/library/findDataItems'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import { useInitializeQuestionMappedFormMonitors } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
 import useMonitoringFormId from '@/library/useMonitoringFormId'
@@ -65,7 +65,7 @@ const selectQuestion = (name: SelectQuestion) => (
 
 // An outcome can be linked to the ecological aims of 3.1 (with its "other").
 const aimsFromAnswers = (answers: RegistrationAnswer[] | undefined) => {
-  const aims = findRegistationDataItem(answers, '3.1') as MultiselectAnswer | undefined
+  const aims = findRegistrationDataItem(answers, '3.1') as MultiselectAnswer | undefined
   if (!aims?.selectedValues?.length) return []
   return [...aims.selectedValues, ...(aims.otherValue ? [aims.otherValue] : [])]
 }
@@ -106,7 +106,7 @@ function EcologicalStatusAndOutcomesForm() {
   const registrationQuery = useQuery({ ...siteQueries.registration(siteId), enabled: !!siteId })
   useLoadErrorToast(registrationQuery.error)
   const aims = useMemo(() => aimsFromAnswers(registrationQuery.data), [registrationQuery.data])
-  const biophysicalInterventions = findRegistationDataItem(registrationQuery.data, '6.2') as
+  const biophysicalInterventions = findRegistrationDataItem(registrationQuery.data, '6.2') as
     | MultiselectAnswer
     | undefined
   const showSurvival = !!biophysicalInterventions?.selectedValues?.includes('Planting')

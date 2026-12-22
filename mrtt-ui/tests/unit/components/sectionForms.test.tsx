@@ -185,7 +185,7 @@ describe('section forms', () => {
 
       expect(await screen.findByRole('checkbox', { name: 'Land reclamation' })).toBeChecked()
       expect(screen.getByRole('checkbox', { name: 'Housing & urban areas' })).not.toBeChecked()
-      expect(screen.getByText(causesOfDecline.levelsOfDegredation.question)).toBeInTheDocument()
+      expect(screen.getByText(causesOfDecline.levelsOfDegradation.question)).toBeInTheDocument()
       expect(screen.getByRole('combobox', { name: 'Land reclamation' })).toBeInTheDocument()
     })
 
@@ -213,7 +213,7 @@ describe('section forms', () => {
       await user.click(rice)
       expect(formValues().causesOfDecline).toEqual([])
       expect(
-        screen.queryByText(causesOfDecline.levelsOfDegredation.question)
+        screen.queryByText(causesOfDecline.levelsOfDegradation.question)
       ).not.toBeInTheDocument()
     })
   })

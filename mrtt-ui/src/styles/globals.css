@@ -12,6 +12,16 @@
   strategy: 'class';
 }
 
+/*
+ * "Hide non-mandatory questions": QuestionNav sets data-hide-optional-questions, and these match
+ * in the form after it. A question is kept while it shows the required asterisk (its own or a
+ * follow-up's) or has an error. Hidden questions stay mounted, so their answers are kept.
+ * optional-question-hidden: a question that is hidden. no-question-left: the note after the nav,
+ * while hiding leaves the form with no question.
+ */
+@custom-variant optional-question-hidden ([data-hide-optional-questions] ~ form &:not(:has([data-slot='required-indicator'], [aria-invalid='true'], [data-error='true'])));
+@custom-variant no-question-left ([data-hide-optional-questions] ~ &:not(:has(~ form [data-slot='form-question'] :is([data-slot='required-indicator'], [aria-invalid='true'], [data-error='true']))));
+
 @theme {
   /* Brand scale aligned with mangrove-atlas. brand-800 = the old MUI primary. */
   --color-brand-100: #f3f5f5;
@@ -42,11 +52,12 @@
   --text-2xl: 1.5625rem; /* 25px */
   --text-3xl: 1.875rem; /* 30px */
 
-  /* Layout: h-header, h-footer, w-nav, h-section-nav, max-w-content, desktop: */
+  /* Layout: h-header, h-footer, w-nav, max-w-content, desktop. section-nav: QuestionNav's
+     height (controls row and hide row); question labels stick under it. */
   --spacing-header: 70px;
   --spacing-footer: 60px;
-  --spacing-nav: 180px;
-  --spacing-section-nav: 56.5px;
+  --spacing-nav: 180px; /* sidebar's narrowest width; it grows to fit translated labels */
+  --spacing-section-nav: 103px;
   --container-content: 960px;
   --breakpoint-desktop: 600px;
 

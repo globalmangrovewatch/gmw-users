@@ -189,7 +189,7 @@ const multiselectCases: ValidationCase[] = [
       ecologicalAims: { selectedValues: [], isOtherChecked: false },
       otherAims: { selectedValues: [], isOtherChecked: false }
     },
-    expected: { ecologicalAims: multiselectErrors.selectAtleastOneItem, otherAims: null }
+    expected: { ecologicalAims: multiselectErrors.selectAtLeastOneItem, otherAims: null }
   },
   {
     name: 'multiselect: one item selected, other unchecked',
@@ -205,7 +205,7 @@ const multiselectCases: ValidationCase[] = [
       ecologicalAims: { selectedValues: [] },
       otherAims: { selectedValues: [] }
     },
-    expected: { ecologicalAims: multiselectErrors.selectAtleastOneItem, otherAims: null }
+    expected: { ecologicalAims: multiselectErrors.selectAtLeastOneItem, otherAims: null }
   },
   {
     name: 'multiselect: other checked with an empty other value',
@@ -214,8 +214,8 @@ const multiselectCases: ValidationCase[] = [
       otherAims: { selectedValues: [], isOtherChecked: true, otherValue: '' }
     },
     expected: {
-      ecologicalAims: multiselectErrors.clairfyOther,
-      otherAims: multiselectErrors.clairfyOther
+      ecologicalAims: multiselectErrors.clarifyOther,
+      otherAims: multiselectErrors.clarifyOther
     }
   },
   {
@@ -225,8 +225,8 @@ const multiselectCases: ValidationCase[] = [
       otherAims: { selectedValues: [], isOtherChecked: true }
     },
     expected: {
-      ecologicalAims: multiselectErrors.clairfyOther,
-      otherAims: multiselectErrors.clairfyOther
+      ecologicalAims: multiselectErrors.clarifyOther,
+      otherAims: multiselectErrors.clarifyOther
     }
   },
   {
@@ -240,7 +240,7 @@ const multiselectCases: ValidationCase[] = [
   {
     name: 'multiselect: field missing altogether',
     values: {},
-    expected: { ecologicalAims: multiselectErrors.selectAtleastOneItem, otherAims: null }
+    expected: { ecologicalAims: multiselectErrors.selectAtLeastOneItem, otherAims: null }
   }
 ]
 

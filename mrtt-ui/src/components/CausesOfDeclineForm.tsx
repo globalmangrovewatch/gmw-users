@@ -43,7 +43,7 @@ const yesNoOptions = [
   { label: 'Yes', value: 'true' },
   { label: 'No', value: 'false' }
 ]
-const levelOptions = getOptionsValuesAndLabels(questions.levelsOfDegredation.options)
+const levelOptions = getOptionsValuesAndLabels(questions.levelsOfDegradation.options)
 
 const nestedLabel1 = 'block font-bold uppercase'
 const nestedLabel2 = 'mt-3 block uppercase'
@@ -194,7 +194,7 @@ function CausesOfDeclineForm() {
 
         {causes.length ? (
           <FormQuestionDiv>
-            <p className={stickyFormLabelClassName}>{questions.levelsOfDegredation.question}</p>
+            <p className={stickyFormLabelClassName}>{questions.levelsOfDegradation.question}</p>
             {causes.map((cause, causeIndex) => (
               <div key={cause.id}>
                 <span className={nestedLabel1}>{cause.mainCauseLabel}</span>

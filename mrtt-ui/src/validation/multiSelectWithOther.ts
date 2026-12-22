@@ -23,10 +23,10 @@ const withOtherRules = (requireOne: boolean) =>
     const path: PropertyKey[] = []
     if (value.isOtherChecked) {
       if (!value.otherValue) {
-        ctx.addIssue({ code: 'custom', message: messages.clairfyOther, path })
+        ctx.addIssue({ code: 'custom', message: messages.clarifyOther, path })
       }
     } else if (requireOne && !value.selectedValues?.length) {
-      ctx.addIssue({ code: 'custom', message: messages.selectAtleastOneItem, path })
+      ctx.addIssue({ code: 'custom', message: messages.selectAtLeastOneItem, path })
     }
   })
 

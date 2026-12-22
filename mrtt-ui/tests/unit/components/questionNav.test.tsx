@@ -109,6 +109,14 @@ describe('QuestionNav', () => {
       )
     })
 
+    it('come above privacy and save', () => {
+      renderNewForm('site-interventions')
+      const save = screen.getByRole('button', { name: language.buttons.save })
+      const next = screen.getByRole('link', { name: language.questionNav.nextSection })
+      expect(screen.getByRole('combobox', { name: 'Section privacy' })).toBeInTheDocument()
+      expect(next.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
     it('Costs ends with Complete Intervention, back to the overview', () => {
       renderNewForm('costs')
       expect(screen.getByRole('link', { name: previousSection })).toHaveAttribute(

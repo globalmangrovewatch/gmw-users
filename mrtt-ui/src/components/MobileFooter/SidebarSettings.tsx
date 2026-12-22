@@ -20,7 +20,7 @@ function SidebarSettings() {
   return (
     <div className='hidden w-full flex-col gap-2 min-[599px]:flex'>
       {isTrainingAvailable() ? (
-        <div className='flex items-center justify-between pr-2 pl-4'>
+        <div className='flex items-center justify-between gap-3 pr-2 pl-4'>
           <label htmlFor={switchId} className={`${labelClassName} cursor-pointer`}>
             {language.sidebar.trainingEnvironment}
           </label>

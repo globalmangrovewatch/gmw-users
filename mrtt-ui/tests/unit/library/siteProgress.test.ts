@@ -25,7 +25,13 @@ describe('isAnswered', () => {
 
 describe('getSiteProgress', () => {
   it('is 0% and not completed without answers', () => {
-    expect(getSiteProgress([])).toEqual({ answered: 0, total: 8, percent: 0, completed: false })
+    expect(getSiteProgress([])).toEqual({
+      answered: 0,
+      total: 8,
+      percent: 0,
+      completed: false,
+      unanswered: ['1.1a', '1.1b', '1.2', '3.1', '3.2', '6.2', '6.2a', '6.4']
+    })
   })
 
   it('is completed when every required question is answered', () => {
@@ -33,7 +39,8 @@ describe('getSiteProgress', () => {
       answered: 8,
       total: 8,
       percent: 100,
-      completed: true
+      completed: true,
+      unanswered: []
     })
   })
 
@@ -45,7 +52,8 @@ describe('getSiteProgress', () => {
       answered: 8,
       total: 9,
       percent: 88,
-      completed: false
+      completed: false,
+      unanswered: ['1.1c']
     })
   })
 
@@ -60,7 +68,8 @@ describe('getSiteProgress', () => {
       answered: 9,
       total: 9,
       percent: 100,
-      completed: true
+      completed: true,
+      unanswered: []
     })
   })
 
@@ -70,7 +79,12 @@ describe('getSiteProgress', () => {
         ? { ...answer, answer_value: { startDate: '2026-02-01', endDate: null } }
         : answer
     )
-    expect(getSiteProgress(startOnly)).toMatchObject({ answered: 7, total: 8, completed: false })
+    expect(getSiteProgress(startOnly)).toMatchObject({
+      answered: 7,
+      total: 8,
+      completed: false,
+      unanswered: ['6.2a']
+    })
   })
 
   it('skips the intervention dates when no biophysical interventions were used', () => {

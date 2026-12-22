@@ -18,7 +18,7 @@ import { ErrorText } from '@/components/ui/typography'
 import { costs as questions } from '@/data/questions'
 import type { RegistrationFormValues } from '@/forms/schemas'
 import language from '@/language'
-import { findRegistationDataItem } from '@/library/findDataItems'
+import { findRegistrationDataItem } from '@/library/findDataItems'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
 import type { RegistrationAnswer } from '@/types/api'
@@ -49,8 +49,8 @@ const asList = (answer: unknown) => (Array.isArray(answer) ? answer : [])
 
 // 7.5a starts with one row per intervention (6.2) and other activity (6.4, plus its "other").
 const interventionsFromAnswers = (answers: RegistrationAnswer[]) => {
-  const biophysical = findRegistationDataItem(answers, '6.2') as MultiselectAnswer | undefined
-  const otherActivities = findRegistationDataItem(answers, '6.4') as MultiselectAnswer | undefined
+  const biophysical = findRegistrationDataItem(answers, '6.2') as MultiselectAnswer | undefined
+  const otherActivities = findRegistrationDataItem(answers, '6.4') as MultiselectAnswer | undefined
   const other =
     otherActivities?.isOtherChecked && otherActivities.otherValue
       ? [otherActivities.otherValue]
@@ -93,11 +93,11 @@ function CostsForm() {
 
   const loadServerData = useCallback(
     (answers: RegistrationAnswer[]) => {
-      if (findRegistationDataItem(answers, '1.1b')) setHasEndDate(true)
-      if (!asList(findRegistationDataItem(answers, '7.5')).length) {
+      if (findRegistrationDataItem(answers, '1.1b')) setHasEndDate(true)
+      if (!asList(findRegistrationDataItem(answers, '7.5')).length) {
         breakdownReplace(defaultBreakdownOfCost)
       }
-      if (!asList(findRegistationDataItem(answers, '7.5a')).length) {
+      if (!asList(findRegistrationDataItem(answers, '7.5a')).length) {
         splitReplace(interventionsFromAnswers(answers).map((intervention) => ({ intervention })))
       }
     },

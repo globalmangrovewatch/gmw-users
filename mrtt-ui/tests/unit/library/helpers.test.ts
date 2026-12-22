@@ -1,28 +1,28 @@
 import { mangroveSpeciesPerCountryList } from '@/data/mangroveSpeciesPerCountry'
-import { findMonitoringDataItem, findRegistationDataItem } from '@/library/findDataItems'
+import { findMonitoringDataItem, findRegistrationDataItem } from '@/library/findDataItems'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import organizeMangroveSpeciesList from '@/library/organizeMangroveSpeciesList'
 
-describe('findRegistationDataItem', () => {
+describe('findRegistrationDataItem', () => {
   const answers = [
     { question_id: '1.2', answer_value: ['Angola'] },
     { question_id: '2.1', answer_value: [] }
   ]
 
   it('returns the answer for the question', () => {
-    expect(findRegistationDataItem(answers, '1.2')).toEqual(['Angola'])
+    expect(findRegistrationDataItem(answers, '1.2')).toEqual(['Angola'])
   })
 
   it('returns falsy answers as they are', () => {
-    expect(findRegistationDataItem(answers, '2.1')).toEqual([])
+    expect(findRegistrationDataItem(answers, '2.1')).toEqual([])
   })
 
   it('returns undefined for an unanswered question', () => {
-    expect(findRegistationDataItem(answers, '9.9')).toBeUndefined()
+    expect(findRegistrationDataItem(answers, '9.9')).toBeUndefined()
   })
 
   it('returns undefined before the answers have loaded', () => {
-    expect(findRegistationDataItem(undefined, '1.2')).toBeUndefined()
+    expect(findRegistrationDataItem(undefined, '1.2')).toBeUndefined()
   })
 })
 
