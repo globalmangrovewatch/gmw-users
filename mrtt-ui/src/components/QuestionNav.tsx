@@ -194,8 +194,14 @@ function QuestionNav({
     [router, save, sectionPayload]
   )
 
-  const sectionLink = (section: SectionName | undefined, content: ReactNode) => {
-    if (!section) {
+  const overviewHref = `/sites/${siteId}/overview`
+  const sectionHref = (section: SectionName | undefined) =>
+    section ? `/sites/${siteId}/form/${section}` : undefined
+  // Costs ends the registration: its Next saves and goes back to the overview.
+  const isLastRegistrationSection = currentSection === 'costs'
+
+  const sectionLink = (href: string | undefined, content: ReactNode) => {
+    if (!href) {
       // A Next link can't be disabled: show the same look, not focusable or clickable.
       return (
         <span
@@ -209,7 +215,6 @@ function QuestionNav({
         </span>
       )
     }
-    const href = `/sites/${siteId}/form/${section}`
     return (
       <LinkLooksLikeButtonSecondary
         href={href}
@@ -229,9 +234,7 @@ function QuestionNav({
         {...props}>
         <div className='flex h-section-nav flex-nowrap justify-between gap-1.25 py-2.5 text-[15px] max-[599px]:h-auto max-[599px]:flex-col-reverse'>
           <div className='flex gap-2.5'>
-            <LinkLooksLikeButtonSecondary
-              href={`/sites/${siteId}/overview`}
-              className={navLinkClassName}>
+            <LinkLooksLikeButtonSecondary href={overviewHref} className={navLinkClassName}>
               <LuArrowLeft className='shrink-0' aria-hidden='true' />
               <span className={navButtonTextClassName}>{componentLanguage.returnToSite}</span>
             </LinkLooksLikeButtonSecondary>
@@ -239,7 +242,7 @@ function QuestionNav({
             {sectionTarget === 'monitors' ? null : (
               <>
                 {sectionLink(
-                  previousSection,
+                  sectionHref(previousSection),
                   <>
                     <LuChevronLeft className='shrink-0' aria-hidden='true' />
                     <span className={navButtonTextClassName}>
@@ -248,11 +251,20 @@ function QuestionNav({
                   </>
                 )}
                 {sectionLink(
-                  nextSection,
-                  <>
-                    <span className={navButtonTextClassName}>{componentLanguage.nextSection}</span>
-                    <LuChevronRight className='shrink-0' aria-hidden='true' />
-                  </>
+                  isLastRegistrationSection ? overviewHref : sectionHref(nextSection),
+                  isLastRegistrationSection ? (
+                    // No icon, so the text stays on narrow screens too.
+                    <span className='whitespace-nowrap'>
+                      {componentLanguage.completeIntervention}
+                    </span>
+                  ) : (
+                    <>
+                      <span className={navButtonTextClassName}>
+                        {componentLanguage.nextSection}
+                      </span>
+                      <LuChevronRight className='shrink-0' aria-hidden='true' />
+                    </>
+                  )
                 )}
               </>
             )}

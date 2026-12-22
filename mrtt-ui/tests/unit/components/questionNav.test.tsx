@@ -62,9 +62,27 @@ describe('QuestionNav', () => {
     const { previousSection, nextSection } = language.questionNav
 
     it('are shown in a registration section', () => {
+      renderNewForm('site-interventions')
+      expect(screen.getByRole('link', { name: previousSection })).toHaveAttribute(
+        'href',
+        '/sites/42/form/pre-restoration-assessment'
+      )
+      expect(screen.getByRole('link', { name: nextSection })).toHaveAttribute(
+        'href',
+        '/sites/42/form/costs'
+      )
+    })
+
+    it('Costs ends with Complete Intervention, back to the overview', () => {
       renderNewForm('costs')
-      expect(screen.getByRole('link', { name: previousSection })).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: nextSection })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: previousSection })).toHaveAttribute(
+        'href',
+        '/sites/42/form/site-interventions'
+      )
+      expect(screen.queryByText(nextSection)).not.toBeInTheDocument()
+      const complete = screen.getByRole('link', { name: language.questionNav.completeIntervention })
+      expect(complete).toHaveAttribute('href', '/sites/42/overview')
+      expect(complete.querySelector('svg')).toBeNull()
     })
 
     it.each([

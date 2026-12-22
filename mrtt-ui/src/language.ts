@@ -357,6 +357,7 @@ const header = {
 } as const
 
 const questionNav = {
+  completeIntervention: 'Complete Intervention',
   nextSection: 'Next Section',
   previousSection: 'Previous Section',
   privacySaveError: "Saving this section's privacy failed. Please try again.",
