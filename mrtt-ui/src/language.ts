@@ -20,7 +20,7 @@ const form = {
   checkboxGroupOtherLabel: 'Other',
   error: {
     yearTooLow: 'Year must be greater than 1900',
-    noYearProvided: 'You must specifiy a year',
+    noYearProvided: 'You must specify a year',
     yearTooHigh: 'Year must less than or equal to the current year',
     notANumber: 'Please enter a number',
     wholeNumber: 'Please enter a whole number',
@@ -53,8 +53,8 @@ const form = {
 
 const multiselectWithOtherFormQuestion = {
   validation: {
-    selectAtleastOneItem: 'Please select at least one item.',
-    clairfyOther: 'Please clarify other item.'
+    selectAtLeastOneItem: 'Please select at least one item.',
+    clarifyOther: 'Please clarify other item.'
   }
 } as const
 
@@ -65,7 +65,7 @@ const pages = {
     email: 'Email',
     password: 'Password',
     signUp: 'Sign Up',
-    forgotPassowrd: 'Forgot your password?'
+    forgotPassword: 'Forgot your password?'
   },
   socioeconomicGovernanceStatusOutcomes: {
     missingSocioeconomicAims: 'Please select aims from question 3.2 in the Restoration Aims form'
@@ -194,7 +194,7 @@ const pages = {
   },
   landscapes: {
     newLandscapeButton: 'New Landscape',
-    noOrganizarions: 'No organizations in this landscape',
+    noOrganizations: 'No organizations in this landscape',
     noSites: 'No sites in this landscape',
     organizations: 'Organizations',
     sites: 'Sites',

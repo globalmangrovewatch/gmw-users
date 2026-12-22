@@ -1,6 +1,6 @@
 import type { MonitoringAnswer, RegistrationAnswer } from '@/types/api'
 
-export const findRegistationDataItem = (
+export const findRegistrationDataItem = (
   registrationAnswers: RegistrationAnswer[] | undefined,
   questionId: string
 ) => registrationAnswers?.find((dataItem) => dataItem.question_id === questionId)?.answer_value

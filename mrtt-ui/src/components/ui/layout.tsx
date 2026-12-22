@@ -108,7 +108,7 @@ function UlUndecorated({ className, ...props }: ComponentProps<'ul'>) {
 
 // table.js
 
-function TableAlertnatingRows({ className, ...props }: ComponentProps<'table'>) {
+function TableAlternatingRows({ className, ...props }: ComponentProps<'table'>) {
   return (
     <table
       className={cn(
@@ -144,7 +144,7 @@ export {
   RowCenterCenter,
   RowFlexEnd,
   RowSpaceBetween,
-  TableAlertnatingRows,
+  TableAlternatingRows,
   TdCenter,
   ThCenter,
   TitleAndActionContainer,

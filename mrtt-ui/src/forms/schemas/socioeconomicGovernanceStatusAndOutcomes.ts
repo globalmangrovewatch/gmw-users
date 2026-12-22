@@ -18,7 +18,7 @@ export const shape = {
     .string({ error: language.form.required })
     .min(1, language.form.required),
   changeInGovernance: text,
-  currentGovenance: multiselectWithOtherValidationNoMinimum,
+  currentGovernance: multiselectWithOtherValidationNoMinimum,
   changeInTenureArrangement: text,
   currentLandOwnership: multiselectWithOtherValidationNoMinimum,
   rightsToLandInLaw: text,
@@ -42,6 +42,6 @@ export const refine: SectionRefine = (values, ctx) => {
 }
 
 export const defaultValues = {
-  currentGovenance: { selectedValues: [] },
+  currentGovernance: { selectedValues: [] },
   currentLandOwnership: { selectedValues: [] }
 }

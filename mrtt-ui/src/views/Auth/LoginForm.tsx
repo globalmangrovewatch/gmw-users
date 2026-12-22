@@ -151,7 +151,7 @@ function LoginForm({ isUserNew = false }: LoginFormProps) {
           </Form>
           <div className='flex flex-col items-center justify-center gap-6'>
             <FooterLink href='/auth/password/forgot-password'>
-              {pageLanguage.forgotPassowrd}
+              {pageLanguage.forgotPassword}
             </FooterLink>
             <hr className='w-full border border-black/10' />
             <p className='text-sm text-[#0f2b3b]'>

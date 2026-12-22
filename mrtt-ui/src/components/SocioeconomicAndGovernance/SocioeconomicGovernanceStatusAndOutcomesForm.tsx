@@ -22,7 +22,7 @@ import { socioIndicators } from '@/data/socioIndicators'
 import type { RegistrationFormValues } from '@/forms/schemas'
 import { useLoadErrorToast } from '@/hooks/useLoadErrorToast'
 import language from '@/language'
-import { findRegistationDataItem } from '@/library/findDataItems'
+import { findRegistrationDataItem } from '@/library/findDataItems'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import { useInitializeQuestionMappedFormMonitors } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
 import useMonitoringFormId from '@/library/useMonitoringFormId'
@@ -55,7 +55,7 @@ const selectQuestion = (name: SelectQuestion) => (
 
 // An outcome can be linked to the socioeconomic aims of 3.2 (with its "other"), or to none.
 const aimsFromAnswers = (answers: RegistrationAnswer[] | undefined) => {
-  const aims = findRegistationDataItem(answers, '3.2') as AimsAnswer | undefined
+  const aims = findRegistrationDataItem(answers, '3.2') as AimsAnswer | undefined
   if (!aims?.selectedValues?.length) return []
   return [...aims.selectedValues, 'Not applicable', ...(aims.otherValue ? [aims.otherValue] : [])]
 }
@@ -149,13 +149,13 @@ function SocioeconomicGovernanceStatusAndOutcomesForm() {
         {changeInGovernance === 'Yes' ? (
           <FormQuestionDiv>
             <CheckboxGroupWithLabelAndController
-              fieldName='currentGovenance'
+              fieldName='currentGovernance'
               control={control}
-              options={[...questions.currentGovenance.options]}
-              question={questions.currentGovenance.question}
+              options={[...questions.currentGovernance.options]}
+              question={questions.currentGovernance.question}
               shouldAddOtherOptionWithClarification={false}
             />
-            <ErrorText>{errors.currentGovenance?.message}</ErrorText>
+            <ErrorText>{errors.currentGovernance?.message}</ErrorText>
           </FormQuestionDiv>
         ) : null}
         {selectQuestion('changeInTenureArrangement')}

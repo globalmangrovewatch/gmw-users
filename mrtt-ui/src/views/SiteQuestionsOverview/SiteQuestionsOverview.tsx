@@ -11,7 +11,7 @@ import {
   ButtonContainer,
   ContentWrapper,
   RowCenterCenter,
-  TableAlertnatingRows,
+  TableAlternatingRows,
   TitleAndActionContainer,
   WideTh
 } from '@/components/ui/layout'
@@ -84,7 +84,7 @@ function SiteOverview() {
 
   const sectionLinks = (sections: { path: string; label: string }[]) => (
     // A table rather than a list, to leave room for a "questions answered" cell later.
-    <TableAlertnatingRows>
+    <TableAlternatingRows>
       <tbody>
         {sections.map(({ path, label }) => (
           <tr key={path}>
@@ -94,7 +94,7 @@ function SiteOverview() {
           </tr>
         ))}
       </tbody>
-    </TableAlertnatingRows>
+    </TableAlternatingRows>
   )
 
   if (

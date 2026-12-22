@@ -183,7 +183,7 @@ const causesOfDecline = {
   causesOfDecline: {
     question: '4.2 What were the major cause(s) of mangrove loss or degradation at the site?'
   },
-  levelsOfDegredation: {
+  levelsOfDegradation: {
     question:
       '4.3 Rate the magnitude of impact of the cause(s) of decline selected in the previous question, on mangrove loss and degradation - High, Moderate, Low',
     options: ['High', 'Moderate', 'Low']
@@ -638,7 +638,7 @@ const socioeconomicGovernanceStatusOutcomes = {
       '9.2 Has the governance arrangement of the site changed since the start of the project activities?',
     options: ['Yes', 'No']
   },
-  currentGovenance: {
+  currentGovernance: {
     question: '9.2a What best describes the current governance arrangement of the site?',
     options: [
       'Governance by government',
