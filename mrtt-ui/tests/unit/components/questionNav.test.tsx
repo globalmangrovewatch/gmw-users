@@ -1,18 +1,50 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ComponentProps, ReactNode } from 'react'
 import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form'
 
+import { NavigationBlockerProvider } from '@/components/NavigationBlocker/NavigationBlocker'
 import QuestionNav from '@/components/QuestionNav'
 import { defaultValues, type RegistrationFormValues } from '@/forms/schemas'
 import language from '@/language'
 import { todayUtcIsoDay } from '@/lib/dates'
 
+const { router, linkNavigate } = vi.hoisted(() => ({
+  router: { push: vi.fn<(href: string) => void>(), replace: vi.fn<(href: string) => void>() },
+  // What next/link does when onNavigate doesn't prevent it.
+  linkNavigate: vi.fn<(href: string) => void>()
+}))
+
 let pathname = ''
 vi.mock('next/navigation', () => ({
   useParams: () => ({ siteId: '42', monitoringFormId: undefined }),
   usePathname: () => pathname,
-  useRouter: () => ({ push: vi.fn<(href: string) => void>() })
+  useRouter: () => router
+}))
+// next/link needs the app router: this stand-in calls onNavigate the way next/link does.
+vi.mock('next/link', () => ({
+  default: ({
+    href,
+    onNavigate,
+    replace: _replace,
+    ...props
+  }: ComponentProps<'a'> & {
+    href: string
+    replace?: boolean
+    onNavigate?: (event: { preventDefault: () => void }) => void
+  }) => (
+    <a
+      href={href}
+      onClick={(event) => {
+        event.preventDefault()
+        let isPrevented = false
+        onNavigate?.({ preventDefault: () => (isPrevented = true) })
+        if (!isPrevented) linkNavigate(href)
+      }}
+      {...props}
+    />
+  )
 }))
 
 const jsonResponse = (body: unknown) =>
@@ -39,12 +71,16 @@ const renderNewForm = (section: Parameters<typeof QuestionNav>[0]['currentSectio
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
-      <Wrapper>
-        <QuestionNav currentSection={section} isFormSaving={false} isFormSaveError={false} />
-      </Wrapper>
+      <NavigationBlockerProvider>
+        <Wrapper>
+          <QuestionNav currentSection={section} isFormSaving={false} isFormSaveError={false} />
+        </Wrapper>
+      </NavigationBlockerProvider>
     </QueryClientProvider>
   )
-  return () => formRef.current!.getValues()
+  const values = () => formRef.current!.getValues()
+  values.form = () => formRef.current!
+  return values
 }
 
 describe('QuestionNav', () => {
@@ -114,5 +150,83 @@ describe('QuestionNav', () => {
       const values = renderNewForm('ecological-status-and-outcomes')
       await waitFor(() => expect(values().dateOfEcologicalMonitoring).toBe(todayUtcIsoDay()))
     })
+  })
+
+  describe('unsaved changes prompt on Return to Site', () => {
+    const { returnToSite } = language.questionNav
+    const promptTitle = language.unsavedChanges.title
+
+    beforeEach(() => vi.clearAllMocks())
+
+    // One text answer of each section.
+    const field = {
+      'management-status-and-effectiveness': 'stakeholderInfluence',
+      'socioeconomic-and-governance-status': 'changeInGovernance',
+      'ecological-status-and-outcomes': 'monitoringStartDate',
+      'site-interventions': 'biophysicalInterventionDuration'
+    } as const
+
+    // An answer given by the user, as a field's onChange does it.
+    const answer = (
+      values: ReturnType<typeof renderNewForm>,
+      section: keyof typeof field,
+      value: string
+    ) =>
+      act(() =>
+        values.form().setValue(field[section], value as never, {
+          shouldDirty: true,
+          shouldValidate: false
+        })
+      )
+
+    it('goes straight to the overview from an untouched 8.1 form', async () => {
+      const user = userEvent.setup()
+      renderNewForm('management-status-and-effectiveness')
+
+      await user.click(screen.getByRole('link', { name: returnToSite }))
+
+      expect(linkNavigate).toHaveBeenCalledWith('/sites/42/overview')
+      expect(screen.queryByRole('dialog', { name: promptTitle })).not.toBeInTheDocument()
+    })
+
+    it.each([
+      'management-status-and-effectiveness',
+      'socioeconomic-and-governance-status'
+    ] as const)('asks to save or discard after a change in %s', async (section) => {
+      const user = userEvent.setup()
+      const values = renderNewForm(section)
+      await answer(values, section, 'High')
+
+      await user.click(screen.getByRole('link', { name: returnToSite }))
+
+      expect(await screen.findByRole('dialog', { name: promptTitle })).toBeInTheDocument()
+      expect(linkNavigate).not.toHaveBeenCalled()
+    })
+
+    it('does not ask once a change is undone', async () => {
+      const user = userEvent.setup()
+      const section = 'management-status-and-effectiveness'
+      const values = renderNewForm(section)
+      await answer(values, section, 'High')
+      await answer(values, section, '')
+
+      await user.click(screen.getByRole('link', { name: returnToSite }))
+
+      expect(linkNavigate).toHaveBeenCalledWith('/sites/42/overview')
+    })
+
+    it.each(['ecological-status-and-outcomes', 'site-interventions'] as const)(
+      'never asks in %s',
+      async (section) => {
+        const user = userEvent.setup()
+        const values = renderNewForm(section)
+        await answer(values, section, 'High')
+
+        await user.click(screen.getByRole('link', { name: returnToSite }))
+
+        expect(linkNavigate).toHaveBeenCalledWith('/sites/42/overview')
+        expect(screen.queryByRole('dialog', { name: promptTitle })).not.toBeInTheDocument()
+      }
+    )
   })
 })

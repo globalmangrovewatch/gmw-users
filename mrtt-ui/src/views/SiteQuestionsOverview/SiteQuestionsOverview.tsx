@@ -16,12 +16,7 @@ import {
   WideTh
 } from '@/components/ui/layout'
 import { toast } from '@/components/ui/toast'
-import {
-  ItemSubTitle,
-  ItemTitle,
-  Link,
-  LinkLooksLikeButtonSecondary
-} from '@/components/ui/typography'
+import { ItemSubTitle, ItemTitle, Link, ButtonLinkOutline } from '@/components/ui/typography'
 import { isNotFound, useLoadErrorToast } from '@/hooks/useLoadErrorToast'
 import language from '@/language'
 import { saveBlob } from '@/lib/download'
@@ -122,9 +117,9 @@ function SiteOverview() {
         <ButtonContainer>
           <DownloadDataMenu label={pageLanguage.downloadSiteData} onSelect={handleDownload} />
           {site ? <ClearSiteResponses site={site} /> : null}
-          <LinkLooksLikeButtonSecondary href={`/sites/${siteId}/edit`}>
+          <ButtonLinkOutline href={`/sites/${siteId}/edit`}>
             <MdSettings className='size-6 shrink-0' aria-hidden='true' /> {pageLanguage.settings}
-          </LinkLooksLikeButtonSecondary>
+          </ButtonLinkOutline>
         </ButtonContainer>
       </TitleAndActionContainer>
       {registrationQuery.data ? (

@@ -6,8 +6,9 @@ import { formatApiAnswersForFormByKey } from '@/library/formatApiAnswersForForm'
 import { isSectionKey, questionMapping } from '@/data/questionMapping'
 import { FORM_NAMES_DICTIONARY_INTERVENTIONS, type SectionTarget } from '@/constants/sectionNames'
 import { toast } from '@/components/ui/toast'
+import { setLoadedValue } from '@/library/question-mapped-form/loadedValues'
 
-import type { FieldValues, Path, PathValue, UseFormReturn } from 'react-hook-form'
+import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
 import { api } from '@/lib/api'
 import { siteKeys, siteQueries } from '@/queries/sites'
 import type { RegistrationFormValues } from '@/forms/schemas'
@@ -72,11 +73,7 @@ function usePopulateForm<TData, TFormValues extends FieldValues>(
     const sectionData = formattedData[key] ?? {}
     Object.entries(sectionData).forEach(([fieldKey, value]) => {
       // Section answers are keyed by form field name.
-      form.setValue(
-        fieldKey as Path<TFormValues>,
-        value as PathValue<TFormValues, Path<TFormValues>>,
-        { shouldDirty: false }
-      )
+      setLoadedValue(form, fieldKey as Path<TFormValues>, value)
     })
 
     successCallback?.(callbackData, sectionData, formattedData)
@@ -189,6 +186,9 @@ export function useSaveRegistrationSection<
     ) as MutationPayload
 
     await mutation.mutateAsync(sectionValues)
+
+    // What was saved is no longer an unsaved change.
+    fields.forEach((key) => setLoadedValue(form, key as Path<TFormValues>, all[key]))
 
     return true
   }

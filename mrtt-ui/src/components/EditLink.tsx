@@ -1,14 +1,14 @@
 import type { ComponentProps } from 'react'
 import { LuPencil } from 'react-icons/lu'
 
-import { LinkLooksLikeButtonSecondary } from '@/components/ui/typography'
+import { ButtonLinkOutline } from '@/components/ui/typography'
 import language from '@/language'
 
-function EditLink(props: Omit<ComponentProps<typeof LinkLooksLikeButtonSecondary>, 'children'>) {
+function EditLink(props: Omit<ComponentProps<typeof ButtonLinkOutline>, 'children'>) {
   return (
-    <LinkLooksLikeButtonSecondary {...props}>
+    <ButtonLinkOutline {...props}>
       <LuPencil className='size-4 shrink-0' aria-hidden='true' /> {language.buttons.edit}
-    </LinkLooksLikeButtonSecondary>
+    </ButtonLinkOutline>
   )
 }
 

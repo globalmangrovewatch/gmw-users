@@ -19,12 +19,7 @@ import {
   UlUndecorated
 } from '@/components/ui/layout'
 import { toast } from '@/components/ui/toast'
-import {
-  H2,
-  LinkLooksLikeButtonPrimary,
-  LinkLooksLikeButtonSecondary,
-  PageTitle
-} from '@/components/ui/typography'
+import { H2, ButtonLink, ButtonLinkOutline, PageTitle } from '@/components/ui/typography'
 import USER_ROLES from '@/constants/userRoles'
 import { useLoadErrorToast } from '@/hooks/useLoadErrorToast'
 import language from '@/language'
@@ -112,9 +107,7 @@ function Organizations() {
     <ContentWrapper>
       <TitleAndActionContainer>
         <PageTitle>{pageLanguage.title}</PageTitle>
-        <LinkLooksLikeButtonPrimary href='/organizations/new'>
-          {pageLanguage.newOrganizationButton}
-        </LinkLooksLikeButtonPrimary>
+        <ButtonLink href='/organizations/new'>{pageLanguage.newOrganizationButton}</ButtonLink>
       </TitleAndActionContainer>
       <PaddedSection>
         <div className='grid gap-4 sm:grid-cols-3'>
@@ -148,12 +141,12 @@ function Organizations() {
                     />
                     {role === USER_ROLES.orgAdmin ? (
                       <>
-                        <LinkLooksLikeButtonSecondary href={`/organizations/${id}/edit`}>
+                        <ButtonLinkOutline href={`/organizations/${id}/edit`}>
                           {language.buttons.edit}
-                        </LinkLooksLikeButtonSecondary>
-                        <LinkLooksLikeButtonSecondary href={`/organizations/${id}/users`}>
+                        </ButtonLinkOutline>
+                        <ButtonLinkOutline href={`/organizations/${id}/users`}>
                           {pageLanguage.manageUsers}
-                        </LinkLooksLikeButtonSecondary>
+                        </ButtonLinkOutline>
                       </>
                     ) : null}
                   </ButtonContainer>

@@ -356,6 +356,13 @@ const header = {
   logout: 'Logout'
 } as const
 
+const unsavedChanges = {
+  title: 'Save changes?',
+  description: 'You have unsaved changes in this section.',
+  discard: 'Discard',
+  saveError: 'Saving this section failed. Please try again.'
+} as const
+
 const questionNav = {
   completeIntervention: 'Complete Intervention',
   nextSection: 'Next Section',
@@ -416,5 +423,6 @@ export default {
   sectionPrivacy,
   sidebar,
   success,
-  trainingEnvironment
+  trainingEnvironment,
+  unsavedChanges
 }

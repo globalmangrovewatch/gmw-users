@@ -11,12 +11,7 @@ import {
   TitleAndActionContainer
 } from '@/components/ui/layout'
 import { toast } from '@/components/ui/toast'
-import {
-  ItemSubTitle,
-  ItemTitle,
-  LinkLooksLikeButtonPrimary,
-  PageTitle
-} from '@/components/ui/typography'
+import { ItemSubTitle, ItemTitle, ButtonLink, PageTitle } from '@/components/ui/typography'
 import { useLoadErrorToast } from '@/hooks/useLoadErrorToast'
 import language from '@/language'
 import { saveBlob } from '@/lib/download'
@@ -61,9 +56,7 @@ function Sites() {
         <PageTitle>{pageLanguage.title}</PageTitle>
         <ButtonContainer>
           <DownloadDataMenu label={pageLanguage.downloadSites} onSelect={handleDownload} />
-          <LinkLooksLikeButtonPrimary href='/sites/new'>
-            {pageLanguage.newSiteButton}
-          </LinkLooksLikeButtonPrimary>
+          <ButtonLink href='/sites/new'>{pageLanguage.newSiteButton}</ButtonLink>
         </ButtonContainer>
       </TitleAndActionContainer>
       {sites.length ? (

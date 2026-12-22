@@ -6,6 +6,7 @@ import { LuMenu } from 'react-icons/lu'
 
 import ContactForm from '@/components/contact'
 import LanguagePicker from '@/components/language-selector'
+import { useNavigationBlocker } from '@/components/NavigationBlocker/NavigationBlocker'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useAuth } from '@/hooks/useAuth'
@@ -25,13 +26,19 @@ function HeaderMenu({ className, align = 'end', ...contentProps }: HeaderMenuPro
   const [isContactOpen, setIsContactOpen] = useState(false)
   const router = useRouter()
   const { currentUser, logout } = useAuth()
+  const { confirmNavigation } = useNavigationBlocker()
   const userName = currentUser?.name || currentUser?.email
 
-  async function handleLogoutOnClick() {
-    setIsMenuOpen(false)
+  async function logOut() {
     await ssoLogout()
     logout()
     router.push('/auth/login')
+  }
+
+  function handleLogoutOnClick() {
+    setIsMenuOpen(false)
+    // Unsaved changes in a form are saved or discarded first.
+    confirmNavigation(() => void logOut())
   }
 
   function handleContactUsClick() {
