@@ -3,11 +3,11 @@
 import type { FieldPath } from 'react-hook-form'
 import { useFormContext } from 'react-hook-form'
 
-import DatePickerUtc from '@/components/DatePickerUtc'
+import DatePickerUtc, { type DatePickerUtcProps } from '@/components/DatePickerUtc'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import type { RegistrationFormValues } from '@/forms/schemas'
 
-type MonitoringDateFieldProps = {
+type MonitoringDateFieldProps = Pick<DatePickerUtcProps, 'minDate' | 'maxDate'> & {
   name: FieldPath<RegistrationFormValues>
   /** The question, shown as the field's label. Omit for a second date under the same question. */
   question?: string
@@ -23,7 +23,9 @@ function MonitoringDateField({
   question,
   label,
   required,
-  labelClassName
+  labelClassName,
+  minDate,
+  maxDate
 }: MonitoringDateFieldProps) {
   const { control } = useFormContext<RegistrationFormValues>()
 
@@ -39,7 +41,7 @@ function MonitoringDateField({
             </FormLabel>
           ) : null}
           <FormControl>
-            <DatePickerUtc label={label} field={field} />
+            <DatePickerUtc label={label} field={field} minDate={minDate} maxDate={maxDate} />
           </FormControl>
           <FormMessage />
         </FormItem>

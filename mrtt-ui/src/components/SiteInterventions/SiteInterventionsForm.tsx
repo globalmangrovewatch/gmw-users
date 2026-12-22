@@ -137,6 +137,7 @@ function SiteInterventionsForm() {
   } = useFieldArray({ name: 'mangroveAssociatedSpecies', control })
 
   const biophysicalInterventions = useWatch({ control, name: 'biophysicalInterventionsUsed' })
+  const interventionDuration = useWatch({ control, name: 'biophysicalInterventionDuration' })
   const localParticipantTraining = useWatch({ control, name: 'localParticipantTraining' })
   const countries = useWatch({ control, name: 'countries' })
 
@@ -274,6 +275,8 @@ function SiteInterventionsForm() {
                         <DatePickerUtc
                           label={`Intervention ${key === 'startDate' ? 'start' : 'end'} date`}
                           field={field}
+                          minDate={key === 'endDate' ? interventionDuration?.startDate : undefined}
+                          maxDate={key === 'startDate' ? interventionDuration?.endDate : undefined}
                         />
                       </FormControl>
                       <FormMessage />

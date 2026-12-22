@@ -98,6 +98,10 @@ function EcologicalStatusAndOutcomesForm() {
 
   const mangroveAreaIncrease = useWatch({ control, name: 'mangroveAreaIncrease' })
   const prePost = useWatch({ control, name: 'preAndPostRestorationActivities' })
+  const [monitoringStartDate, monitoringEndDate] = useWatch({
+    control,
+    name: ['monitoringStartDate', 'monitoringEndDate']
+  })
 
   const registrationQuery = useQuery({ ...siteQueries.registration(siteId), enabled: !!siteId })
   useLoadErrorToast(registrationQuery.error)
@@ -173,9 +177,14 @@ function EcologicalStatusAndOutcomesForm() {
             label='Monitoring start date'
             labelClassName={stickyFormLabelClassName}
             required
+            maxDate={monitoringEndDate}
           />
           <div className='mt-4'>
-            <MonitoringDateField name='monitoringEndDate' label='Monitoring end date' />
+            <MonitoringDateField
+              name='monitoringEndDate'
+              label='Monitoring end date'
+              minDate={monitoringStartDate}
+            />
           </div>
         </FormQuestionDiv>
 
