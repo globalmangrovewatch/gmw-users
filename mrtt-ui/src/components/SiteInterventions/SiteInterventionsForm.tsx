@@ -252,6 +252,7 @@ function SiteInterventionsForm() {
             options={[...questions.biophysicalInterventionsUsed.options]}
             question={questions.biophysicalInterventionsUsed.question}
             shouldAddOtherOptionWithClarification
+            exclusiveOptions={['None']}
             required
           />
           <ErrorText>{errors.biophysicalInterventionsUsed?.message}</ErrorText>

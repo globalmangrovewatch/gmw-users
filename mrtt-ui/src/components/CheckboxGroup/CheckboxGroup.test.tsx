@@ -115,4 +115,71 @@ describe('CheckboxGroup', () => {
       otherValue: ''
     })
   })
+
+  describe('exclusiveOptions', () => {
+    const withNone = [...options, { label: 'None', value: 'None' }]
+    const renderGroup = (value: CheckboxGroupProps['value']) => {
+      const onChange = vi.fn<CheckboxGroupProps['onChange']>()
+      render(
+        <CheckboxGroup
+          id='q'
+          options={withNone}
+          onChange={onChange}
+          shouldAddOtherOptionWithClarification
+          exclusiveOptions={['None']}
+          value={value}
+        />
+      )
+      return onChange
+    }
+
+    it('picking None clears every other answer, Other included', async () => {
+      const user = userEvent.setup()
+      const onChange = renderGroup({
+        selectedValues: ['Option 1', 'Option 2'],
+        isOtherChecked: true,
+        otherValue: 'Else'
+      })
+
+      await user.click(screen.getByRole('checkbox', { name: 'None' }))
+      expect(onChange).toHaveBeenLastCalledWith({ selectedValues: ['None'], isOtherChecked: false })
+    })
+
+    it('picking another option clears None', async () => {
+      const user = userEvent.setup()
+      const onChange = renderGroup({ selectedValues: ['None'], isOtherChecked: false })
+
+      await user.click(screen.getByRole('checkbox', { name: 'Option 2' }))
+      expect(onChange).toHaveBeenLastCalledWith({
+        selectedValues: ['Option 2'],
+        isOtherChecked: false
+      })
+    })
+
+    it('checking Other clears None', async () => {
+      const user = userEvent.setup()
+      const onChange = renderGroup({ selectedValues: ['None'], isOtherChecked: false })
+
+      await user.click(screen.getByRole('checkbox', { name: 'Other' }))
+      expect(onChange).toHaveBeenLastCalledWith({
+        selectedValues: [],
+        isOtherChecked: true,
+        otherValue: ''
+      })
+    })
+
+    it('unticking an option leaves the rest alone', async () => {
+      const user = userEvent.setup()
+      const onChange = renderGroup({
+        selectedValues: ['Option 1', 'Option 2'],
+        isOtherChecked: false
+      })
+
+      await user.click(screen.getByRole('checkbox', { name: 'Option 1' }))
+      expect(onChange).toHaveBeenLastCalledWith({
+        selectedValues: ['Option 2'],
+        isOtherChecked: false
+      })
+    })
+  })
 })

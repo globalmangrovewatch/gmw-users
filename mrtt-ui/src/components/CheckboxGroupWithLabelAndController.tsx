@@ -17,7 +17,7 @@ type CheckboxGroupWithLabelAndControllerProps<
   T extends FieldValues,
   TName extends FieldPath<T>
 > = Pick<UseControllerProps<T, TName>, 'control' | 'rules'> &
-  Pick<CheckboxGroupProps, 'shouldAddOtherOptionWithClarification'> & {
+  Pick<CheckboxGroupProps, 'shouldAddOtherOptionWithClarification' | 'exclusiveOptions'> & {
     // `fieldName` rather than `name`: the JS forms pass it under that name.
     fieldName: TName
     options: string[]
@@ -35,6 +35,7 @@ function CheckboxGroupWithLabelAndController<
   options,
   question,
   shouldAddOtherOptionWithClarification = false,
+  exclusiveOptions,
   required = false
 }: CheckboxGroupWithLabelAndControllerProps<T, TName>) {
   const labelId = `${fieldName}-label`
@@ -56,6 +57,7 @@ function CheckboxGroupWithLabelAndController<
             options={optionsValueLabels}
             aria-labelledby={labelId}
             shouldAddOtherOptionWithClarification={shouldAddOtherOptionWithClarification}
+            exclusiveOptions={exclusiveOptions}
             id={fieldName}
           />
         )}
