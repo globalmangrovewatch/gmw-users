@@ -73,7 +73,10 @@ type QuestionNavProps = Omit<ComponentProps<'div'>, 'children'> & {
   isFormSaveError: boolean
 }
 
-/** Sticky bar above a section form: back to the site, previous/next section, privacy and save. */
+/**
+ * Sticky bar above a section form: back to the site, previous/next section (registration
+ * sections only), privacy and save.
+ */
 function QuestionNav({
   isFormSaving,
   isFormSaveError,
@@ -180,29 +183,18 @@ function QuestionNav({
   }
 
   const handleNavigateWithSave = useCallback(
-    (to: string, direction: 'previous' | 'next') => async (event: MouseEvent) => {
+    (to: string) => async (event: MouseEvent) => {
       event.preventDefault()
       const saved = await save(sectionPayload ?? '')
       if (!saved) return
 
       toast.success('Section saved')
-      if (
-        monitorIdUrl &&
-        (sectionFromUrl !== 'ecological-status-and-outcomes' || direction === 'previous')
-      ) {
-        router.push(`${to}/${monitorIdUrl}`)
-      } else {
-        router.push(to)
-      }
+      router.push(to)
     },
-    [router, save, sectionPayload, monitorIdUrl, sectionFromUrl]
+    [router, save, sectionPayload]
   )
 
-  const sectionLink = (
-    section: SectionName | undefined,
-    direction: 'previous' | 'next',
-    content: ReactNode
-  ) => {
+  const sectionLink = (section: SectionName | undefined, content: ReactNode) => {
     if (!section) {
       // A Next link can't be disabled: show the same look, not focusable or clickable.
       return (
@@ -222,7 +214,7 @@ function QuestionNav({
       <LinkLooksLikeButtonSecondary
         href={href}
         className={navLinkClassName}
-        onClick={handleNavigateWithSave(href, direction)}>
+        onClick={handleNavigateWithSave(href)}>
         {content}
       </LinkLooksLikeButtonSecondary>
     )
@@ -243,20 +235,25 @@ function QuestionNav({
               <LuArrowLeft className='shrink-0' aria-hidden='true' />
               <span className={navButtonTextClassName}>{componentLanguage.returnToSite}</span>
             </LinkLooksLikeButtonSecondary>
-            {sectionLink(
-              previousSection,
-              'previous',
+            {/* Monitoring forms are separate entries, not steps: they only go back to the overview. */}
+            {sectionTarget === 'monitors' ? null : (
               <>
-                <LuChevronLeft className='shrink-0' aria-hidden='true' />
-                <span className={navButtonTextClassName}>{componentLanguage.previousSection}</span>
-              </>
-            )}
-            {sectionLink(
-              nextSection,
-              'next',
-              <>
-                <span className={navButtonTextClassName}>{componentLanguage.nextSection}</span>
-                <LuChevronRight className='shrink-0' aria-hidden='true' />
+                {sectionLink(
+                  previousSection,
+                  <>
+                    <LuChevronLeft className='shrink-0' aria-hidden='true' />
+                    <span className={navButtonTextClassName}>
+                      {componentLanguage.previousSection}
+                    </span>
+                  </>
+                )}
+                {sectionLink(
+                  nextSection,
+                  <>
+                    <span className={navButtonTextClassName}>{componentLanguage.nextSection}</span>
+                    <LuChevronRight className='shrink-0' aria-hidden='true' />
+                  </>
+                )}
               </>
             )}
           </div>

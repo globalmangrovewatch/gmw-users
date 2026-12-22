@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form'
 
 import QuestionNav from '@/components/QuestionNav'
 import { defaultValues, type RegistrationFormValues } from '@/forms/schemas'
+import language from '@/language'
 import { todayUtcIsoDay } from '@/lib/dates'
 
 let pathname = ''
@@ -46,7 +47,7 @@ const renderNewForm = (section: Parameters<typeof QuestionNav>[0]['currentSectio
   return () => formRef.current!.getValues()
 }
 
-describe('QuestionNav: date of a new monitoring form', () => {
+describe('QuestionNav', () => {
   beforeEach(() => {
     vi.stubGlobal(
       'fetch',
@@ -57,18 +58,43 @@ describe('QuestionNav: date of a new monitoring form', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('leaves 8.1 blank', async () => {
-    const values = renderNewForm('management-status-and-effectiveness')
-    await waitFor(() => expect(values().dateOfAssessment).toBeUndefined())
+  describe('previous and next section links', () => {
+    const { previousSection, nextSection } = language.questionNav
+
+    it('are shown in a registration section', () => {
+      renderNewForm('costs')
+      expect(screen.getByRole('link', { name: previousSection })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: nextSection })).toBeInTheDocument()
+    })
+
+    it.each([
+      'management-status-and-effectiveness',
+      'socioeconomic-and-governance-status',
+      'ecological-status-and-outcomes'
+    ] as const)('are hidden in the %s monitoring section', (section) => {
+      renderNewForm(section)
+      expect(screen.queryByText(previousSection)).not.toBeInTheDocument()
+      expect(screen.queryByText(nextSection)).not.toBeInTheDocument()
+      expect(
+        screen.getByRole('link', { name: language.questionNav.returnToSite })
+      ).toBeInTheDocument()
+    })
   })
 
-  it('leaves 9.1 blank', async () => {
-    const values = renderNewForm('socioeconomic-and-governance-status')
-    await waitFor(() => expect(values().dateOfOutcomesAssessment).toBeUndefined())
-  })
+  describe('date of a new monitoring form', () => {
+    it('leaves 8.1 blank', async () => {
+      const values = renderNewForm('management-status-and-effectiveness')
+      await waitFor(() => expect(values().dateOfAssessment).toBeUndefined())
+    })
 
-  it('still starts 10.1 on today', async () => {
-    const values = renderNewForm('ecological-status-and-outcomes')
-    await waitFor(() => expect(values().dateOfEcologicalMonitoring).toBe(todayUtcIsoDay()))
+    it('leaves 9.1 blank', async () => {
+      const values = renderNewForm('socioeconomic-and-governance-status')
+      await waitFor(() => expect(values().dateOfOutcomesAssessment).toBeUndefined())
+    })
+
+    it('still starts 10.1 on today', async () => {
+      const values = renderNewForm('ecological-status-and-outcomes')
+      await waitFor(() => expect(values().dateOfEcologicalMonitoring).toBe(todayUtcIsoDay()))
+    })
   })
 })
