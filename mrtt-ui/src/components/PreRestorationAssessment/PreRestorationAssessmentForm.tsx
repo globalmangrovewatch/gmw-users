@@ -6,7 +6,7 @@ import { useFieldArray, useFormContext, useWatch, type FieldPath } from 'react-h
 
 import CheckboxGroupWithLabelAndController from '@/components/CheckboxGroupWithLabelAndController'
 import CheckboxWithLabel from '@/components/form/CheckboxWithLabel'
-import { FormInput, FormSelect } from '@/components/form/FormInput'
+import { FormInput, FormSelect, FormTextarea } from '@/components/form/FormInput'
 import {
   FormLayout,
   FormQuestionDiv,
@@ -292,6 +292,13 @@ function PreRestorationAssessmentForm() {
 
         {selectQuestion('pilotTestConducted')}
         {selectQuestion('guidanceForSiteRestoration')}
+        <FormQuestionDiv>
+          <FormTextarea<RegistrationFormValues, 'additionalNotes'>
+            name='additionalNotes'
+            label={questions.additionalNotes.question}
+            labelClassName={stickyFormLabelClassName}
+          />
+        </FormQuestionDiv>
       </FormLayout>
     </ContentWrapper>
   )

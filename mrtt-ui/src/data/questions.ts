@@ -306,6 +306,9 @@ const preRestorationAssessment = {
       'No',
       'Unknown'
     ]
+  },
+  additionalNotes: {
+    question: '5.6 Additional notes'
   }
 } as const
 

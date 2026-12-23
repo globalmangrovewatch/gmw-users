@@ -109,7 +109,8 @@ export const sectionAnswers = {
     speciesComposition: [{ mangroveSpeciesType: 'Rhizophora mangle', percentageComposition: 60 }],
     physicalMeasurementsTaken: [{ measurementType: 'Salinity', measurementValue: '30' }],
     pilotTestConducted: 'No',
-    guidanceForSiteRestoration: 'Yes'
+    guidanceForSiteRestoration: 'Yes',
+    additionalNotes: 'Access only at low tide.\nBring a boat.'
   },
   siteInterventions: {
     whichStakeholdersInvolved: [

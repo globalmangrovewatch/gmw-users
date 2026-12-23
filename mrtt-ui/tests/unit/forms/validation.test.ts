@@ -1,5 +1,9 @@
-import { registrationSchema } from '@/forms/schemas'
+import { z } from 'zod'
 
+import { registrationSchema } from '@/forms/schemas'
+import * as preRestorationAssessment from '@/forms/schemas/preRestorationAssessment'
+
+import { sectionAnswers } from 'fixtures/sectionAnswers'
 import { validationCases } from 'fixtures/validationCases'
 
 // Mirrors how the forms validate: the resolver checks the whole form, and saving a section
@@ -22,5 +26,13 @@ describe('form validation schema', () => {
     )
 
     expect(actual).toEqual(expected)
+  })
+
+  it('keeps the 5.6 additional notes text, so it is saved', () => {
+    const answers = sectionAnswers.preRestorationAssessment
+
+    expect(z.object(preRestorationAssessment.shape).parse(answers).additionalNotes).toBe(
+      answers.additionalNotes
+    )
   })
 })

@@ -219,6 +219,32 @@ describe('section forms', () => {
   })
 
   describe('PreRestorationAssessmentForm', () => {
+    it('ends with the 5.6 additional notes, shown whatever 5.3 says, and stores the text', async () => {
+      const user = userEvent.setup()
+      renderSection(<PreRestorationAssessmentForm />)
+
+      const notes = await screen.findByRole('textbox', {
+        name: preRestorationAssessment.additionalNotes.question
+      })
+      expect(notes.tagName).toBe('TEXTAREA')
+      const questions = notes.closest('form')!.querySelectorAll('[data-slot="form-question"]')
+      expect(questions[questions.length - 1]).toContainElement(notes)
+
+      await user.type(notes, 'Access only at low tide')
+      expect(formValues().additionalNotes).toBe('Access only at low tide')
+    })
+
+    it('loads the saved 5.6 additional notes', async () => {
+      answers = [{ question_id: '5.6', answer_value: 'Bring a boat' }]
+      renderSection(<PreRestorationAssessmentForm />)
+
+      expect(
+        await screen.findByRole('textbox', {
+          name: preRestorationAssessment.additionalNotes.question
+        })
+      ).toHaveValue('Bring a boat')
+    })
+
     it('lists the default measurements and the site countries’ species once assessed', async () => {
       const user = userEvent.setup()
       answers = [

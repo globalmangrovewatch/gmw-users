@@ -10,9 +10,11 @@ import { FormProvider, useForm } from 'react-hook-form'
 
 import { FormQuestionDiv, NestedQuestion } from '@/components/form/layout'
 import { NavigationBlockerProvider } from '@/components/NavigationBlocker/NavigationBlocker'
+import PreRestorationAssessmentForm from '@/components/PreRestorationAssessment/PreRestorationAssessmentForm'
 import QuestionNav from '@/components/QuestionNav'
 import RequiredIndicator from '@/components/RequiredIndicator'
 import { Label } from '@/components/ui/label'
+import { preRestorationAssessment } from '@/data/questions'
 import { defaultValues, type RegistrationFormValues } from '@/forms/schemas'
 import language from '@/language'
 import { areOptionalQuestionsHidden, setOptionalQuestionsHidden } from '@/lib/hideOptionalQuestions'
@@ -246,6 +248,30 @@ describe('hide non-mandatory questions', () => {
           `${noMandatoryQuestions} ${allMandatoryAnswered}`
         )
       )
+    })
+
+    it('hides the optional 5.6 additional notes of Pre-Restoration Assessment', async () => {
+      pathname = '/sites/42/form/pre-restoration-assessment'
+      setOptionalQuestionsHidden(true)
+      function Wrapper({ children }: { children: ReactNode }) {
+        const form = useForm<RegistrationFormValues>({ defaultValues })
+        return <FormProvider {...form}>{children}</FormProvider>
+      }
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <NavigationBlockerProvider>
+            <Wrapper>
+              <PreRestorationAssessmentForm />
+            </Wrapper>
+          </NavigationBlockerProvider>
+        </QueryClientProvider>
+      )
+
+      const notes = await screen.findByRole('textbox', {
+        name: preRestorationAssessment.additionalNotes.question,
+        hidden: true
+      })
+      expect(notes).not.toBeVisible()
     })
 
     it('shows no note while questions are shown', () => {
