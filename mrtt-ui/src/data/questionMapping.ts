@@ -41,7 +41,8 @@ export const questionMapping = {
     speciesComposition: '5.3f',
     physicalMeasurementsTaken: '5.3g',
     pilotTestConducted: '5.4',
-    guidanceForSiteRestoration: '5.5'
+    guidanceForSiteRestoration: '5.5',
+    additionalNotes: '5.6'
   },
   siteInterventions: {
     whichStakeholdersInvolved: '6.1',

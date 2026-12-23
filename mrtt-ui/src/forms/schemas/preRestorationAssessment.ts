@@ -39,7 +39,8 @@ export const shape = {
   }),
   physicalMeasurementsTaken: rows({ measurementType: text, measurementValue: numberAnswer }),
   pilotTestConducted: text,
-  guidanceForSiteRestoration: text
+  guidanceForSiteRestoration: text,
+  additionalNotes: text
 } satisfies SectionShape<'preRestorationAssessment'>
 
 const yearErrors = language.form.error

@@ -181,6 +181,20 @@ const yearCases: ValidationCase[] = [
   }
 ]
 
+// 5.6 Additional notes is optional free text.
+const additionalNotesCases: ValidationCase[] = [
+  {
+    name: 'additional notes left empty',
+    values: { additionalNotes: '' },
+    expected: { additionalNotes: null }
+  },
+  {
+    name: 'additional notes not answered',
+    values: {},
+    expected: { additionalNotes: null }
+  }
+]
+
 // ecologicalAims requires at least one item; otherAims (the "no minimum" variant) does not.
 const multiselectCases: ValidationCase[] = [
   {
@@ -396,6 +410,7 @@ export const validationCases: ValidationCase[] = [
   ...validSectionCases,
   ...projectDateCases,
   ...yearCases,
+  ...additionalNotesCases,
   ...multiselectCases,
   ...countryAndAreaCases,
   ...otherRequiredCases,
