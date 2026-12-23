@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect, type ReactNode } from 'react'
 import { FormProvider, useForm, useFormContext, type DefaultValues } from 'react-hook-form'
@@ -19,16 +19,27 @@ import {
 } from '@/data/questions'
 import { registrationSchema, type RegistrationFormValues } from '@/forms/schemas'
 import language from '@/language'
-import organizeMangroveSpeciesList from '@/library/organizeMangroveSpeciesList'
 
 vi.mock('@/components/QuestionNav', () => ({ default: () => null }))
 vi.mock('next/navigation', () => ({ useParams: () => ({ siteId: '42' }) }))
 // The site area map needs WebGL; these tests are about the questions around it.
 vi.mock('next/dynamic', () => ({ default: () => () => null }))
-// The real list holds every mangrove species (one checkbox each), too slow to render in CI.
-vi.mock('@/library/organizeMangroveSpeciesList', () => ({
-  default: () => ['Avicennia marina', 'Rhizophora apiculata', 'Sonneratia alba']
-}))
+// Species come from the API stub below; the fallback lists would only add checkboxes.
+vi.mock('@/data/mangroveSpeciesPerCountry', () => ({ fallbackSpeciesByIso: {} }))
+
+// `GET /locations` and `GET /species`: Indonesia's species aren't first alphabetically, so the
+// lists below show they are ordered by country.
+const locations = [
+  { id: 1, iso: 'IDN', location_type: 'country' },
+  { id: 2, iso: 'KEN', location_type: 'country' }
+]
+const apiSpecies = [
+  { scientific_name: 'Avicennia marina', location_ids: [2] },
+  { scientific_name: 'Rhizophora apiculata', location_ids: [1] },
+  { scientific_name: 'Sonneratia alba', location_ids: [1] }
+]
+const indonesiaFirst = ['Rhizophora apiculata', 'Sonneratia alba', 'Avicennia marina']
+const indonesia = [{ properties: { country: 'Indonesia' } }]
 
 const jsonResponse = (body: unknown) =>
   new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })
@@ -38,14 +49,30 @@ const notRendered = () => {
 }
 let formValues: () => RegistrationFormValues = notRendered
 let validateForm: () => Promise<boolean> = notRendered
+let setFormValue: ReturnType<typeof useFormContext<RegistrationFormValues>>['setValue'] =
+  notRendered
 
 function ExposeValues() {
-  const { getValues, trigger } = useFormContext<RegistrationFormValues>()
+  const { getValues, trigger, setValue } = useFormContext<RegistrationFormValues>()
   useEffect(() => {
     formValues = getValues
     validateForm = () => trigger()
-  }, [getValues, trigger])
+    setFormValue = setValue
+  }, [getValues, trigger, setValue])
   return null
+}
+
+/** A species list's options in order (each item's first checkbox; 6.2b nests more under it). */
+const listedSpecies = (listLabelId: string) => {
+  const list = document.querySelector<HTMLElement>(`ul[aria-labelledby='${listLabelId}']`)
+  if (!list) throw new Error(`No list labelled by ${listLabelId}`)
+  return within(list)
+    .getAllByRole('listitem')
+    .map((item) => within(item).getAllByRole('checkbox')[0]!)
+    .map((checkbox) => ({
+      name: checkbox.closest('label')?.textContent ?? '',
+      checked: checkbox.getAttribute('aria-checked') === 'true'
+    }))
 }
 
 const renderSection = (
@@ -82,11 +109,12 @@ describe('section forms', () => {
 
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock)
-    fetchMock.mockImplementation(async (url) =>
-      url.endsWith('/registration_intervention_answers')
-        ? jsonResponse(answers)
-        : jsonResponse({ site_name: 'Test site' })
-    )
+    fetchMock.mockImplementation(async (url) => {
+      if (url.endsWith('/registration_intervention_answers')) return jsonResponse(answers)
+      if (url.endsWith('/species')) return jsonResponse({ data: apiSpecies })
+      if (url.endsWith('/locations')) return jsonResponse({ data: locations })
+      return jsonResponse({ site_name: 'Test site' })
+    })
   })
 
   afterEach(() => {
@@ -222,7 +250,7 @@ describe('section forms', () => {
     it('lists the default measurements and the site countries’ species once assessed', async () => {
       const user = userEvent.setup()
       answers = [
-        { question_id: '1.2', answer_value: [{ properties: { country: 'Indonesia' } }] },
+        { question_id: '1.2', answer_value: indonesia },
         { question_id: '5.3', answer_value: 'Yes' }
       ]
       renderSection(<PreRestorationAssessmentForm />)
@@ -230,10 +258,11 @@ describe('section forms', () => {
       expect(await screen.findByLabelText('Tidal range (cm)')).toBeInTheDocument()
       expect(formValues().physicalMeasurementsTaken).toHaveLength(8)
 
-      const speciesName = organizeMangroveSpeciesList([
-        { properties: { country: 'Indonesia' } }
-      ])[0]!
-      await user.click(screen.getByRole('checkbox', { name: speciesName }))
+      const speciesName = indonesiaFirst[0]!
+      await user.click(await screen.findByRole('checkbox', { name: speciesName }))
+      expect(listedSpecies('mangrove-species-present-label').map((s) => s.name)).toEqual(
+        indonesiaFirst
+      )
 
       expect(formValues().mangroveSpeciesPresent).toEqual([speciesName])
       expect(
@@ -261,7 +290,7 @@ describe('section forms', () => {
     })
   })
   describe('SiteInterventionsForm', () => {
-    const species = organizeMangroveSpeciesList([{ properties: { country: 'Indonesia' } }])[0]!
+    const species = indonesiaFirst[0]!
 
     it('loads saved stakeholders, species used and associated species', async () => {
       answers = [
@@ -295,12 +324,51 @@ describe('section forms', () => {
       expect(
         await screen.findByRole('checkbox', { name: 'Local community representatives' })
       ).toBeChecked()
-      expect(screen.getByRole('checkbox', { name: species })).toBeChecked()
+      expect(await screen.findByRole('checkbox', { name: species })).toBeChecked()
       expect(screen.getByRole('checkbox', { name: 'Seedling' })).toBeChecked()
       expect(screen.getByRole('button', { name: 'Remove From a nursery' })).toBeInTheDocument()
       expect(screen.getByLabelText('Seedling count')).toHaveValue('40')
       expect(screen.getByText('Nipa palm')).toBeInTheDocument()
       expect(screen.getByLabelText('Count')).toHaveValue('12')
+    })
+
+    it('lists the site countries’ species first, and keeps ticked species when they change', async () => {
+      answers = [
+        { question_id: '1.2', answer_value: indonesia },
+        { question_id: '6.2', answer_value: { selectedValues: ['Planting'] } },
+        {
+          question_id: '6.2b',
+          answer_value: [
+            {
+              type: 'Avicennia marina',
+              seed: { checked: true, source: [], count: 0 },
+              propagule: { checked: false, source: [], count: 0 }
+            }
+          ]
+        }
+      ]
+      renderSection(<SiteInterventionsForm />)
+
+      expect(await screen.findByRole('checkbox', { name: 'Avicennia marina' })).toBeChecked()
+      expect(listedSpecies('mangrove-species-used-label')).toEqual([
+        { name: 'Rhizophora apiculata', checked: false },
+        { name: 'Sonneratia alba', checked: false },
+        { name: 'Avicennia marina', checked: true }
+      ])
+
+      // Site details now says Kenya, whose species is the one already ticked.
+      act(() => setFormValue('countries', [{ properties: { country: 'Kenya' } }]))
+
+      await waitFor(() =>
+        expect(listedSpecies('mangrove-species-used-label')).toEqual([
+          { name: 'Avicennia marina', checked: true },
+          { name: 'Rhizophora apiculata', checked: false },
+          { name: 'Sonneratia alba', checked: false }
+        ])
+      )
+      expect(formValues().mangroveSpeciesUsed?.map((used) => used.type)).toEqual([
+        'Avicennia marina'
+      ])
     })
 
     it('adds a species used and an associated species row', async () => {

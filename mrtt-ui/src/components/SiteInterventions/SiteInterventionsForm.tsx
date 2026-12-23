@@ -23,20 +23,21 @@ import { Button } from '@/components/ui/button'
 import { MultiCombobox } from '@/components/ui/combobox'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { ContentWrapper } from '@/components/ui/layout'
+import { Loading } from '@/components/ui/loading'
 import { ErrorText } from '@/components/ui/typography'
 import { siteInterventions as questions } from '@/data/questions'
 import { propaguleOptions, seedlingOptions } from '@/data/siteInterventionOptions'
 import type { RegistrationFormValues } from '@/forms/schemas'
 import { hasInterventionDuration } from '@/forms/schemas/siteInterventions'
+import { useCountrySpecies } from '@/hooks/useCountrySpecies'
 import language from '@/language'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
-import organizeMangroveSpeciesList from '@/library/organizeMangroveSpeciesList'
+import { countryNames } from '@/library/organizeMangroveSpeciesList'
 import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
 
 import AddMangroveAssociatedSpeciesRow from './AddMangroveAssociatedSpeciesRow'
 import MangroveAssociatedSpeciesRow from './MangroveAssociatedSpeciesRow'
 
-type SiteCountry = Parameters<typeof organizeMangroveSpeciesList>[0][number]
 type Material = 'seed' | 'propagule'
 
 const stakeholderTypeOptions = getOptionsValuesAndLabels(['Paid', 'Voluntary'])
@@ -142,10 +143,12 @@ function SiteInterventionsForm() {
   const countries = useWatch({ control, name: 'countries' })
 
   // Species come from the countries answered in Site details (1.2).
-  const speciesForCountries = useMemo(() => {
-    const siteCountries = (countries ?? []).filter((c): c is SiteCountry => !!c.properties?.country)
-    return siteCountries.length ? organizeMangroveSpeciesList(siteCountries) : []
-  }, [countries])
+  const siteCountries = useMemo(() => countryNames(countries), [countries])
+  const {
+    species: speciesForCountries,
+    isLoading: isSpeciesLoading,
+    isError: isSpeciesError
+  } = useCountrySpecies(siteCountries)
 
   const onLoaded = useCallback(
     (
@@ -294,7 +297,11 @@ function SiteInterventionsForm() {
             <StickyFormLabel id='mangrove-species-used-label'>
               {questions.mangroveSpeciesUsed.question}
             </StickyFormLabel>
-            {speciesForCountries.length ? (
+            {isSpeciesLoading ? (
+              <Loading className='py-4' />
+            ) : isSpeciesError ? (
+              <ErrorText>{language.error.apiLoad}</ErrorText>
+            ) : speciesForCountries.length ? (
               <ul aria-labelledby='mangrove-species-used-label' className='m-0 list-none p-0'>
                 {speciesForCountries.map((species) => {
                   const index = speciesUsedFields.findIndex((f) => f.type === species)
