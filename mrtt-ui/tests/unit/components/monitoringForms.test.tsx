@@ -18,6 +18,7 @@ import AddMonitoringSectionMenu from '@/views/SiteQuestionsOverview/AddMonitorin
 
 // Edit mode (`/form/<section>/7`) unless a test clears it.
 let monitoringFormId: string[] | undefined = ['7']
+let siteId = '42'
 
 vi.mock('@/components/QuestionNav', () => ({ default: () => null }))
 // The real lists render one checkbox per indicator (~200 for ecology), too slow for CI.
@@ -43,7 +44,11 @@ vi.mock('@/data/socioIndicators', () => ({
   ]
 }))
 vi.mock('next/navigation', () => ({
-  useParams: () => ({ siteId: '42', monitoringFormId }),
+  // The params the page was rendered with. Offline, the service worker can serve a page cached
+  // for another site or form, so the forms must take the ids from the URL instead.
+  useParams: () => ({ siteId: '42', monitoringFormId: ['7'] }),
+  usePathname: () =>
+    `/sites/${siteId}/form/a-monitoring-section${monitoringFormId ? `/${monitoringFormId.join('/')}` : ''}`,
   useRouter: () => ({ push: vi.fn<(href: string) => void>() })
 }))
 
@@ -89,6 +94,7 @@ describe('monitoring forms', () => {
 
   beforeEach(() => {
     monitoringFormId = ['7']
+    siteId = '42'
     vi.stubGlobal('fetch', fetchMock)
     fetchMock.mockImplementation(async (url) => {
       if (url.endsWith('/registration_intervention_answers')) {
@@ -111,6 +117,18 @@ describe('monitoring forms', () => {
     fetchMock.mockReset()
     registrationAnswers = []
     monitorAnswers = []
+  })
+
+  it('loads the site and form in the URL, not the ones the cached page was rendered with', async () => {
+    siteId = '77'
+    monitoringFormId = ['9']
+    renderForm(<ManagementStatusAndEffectivenessForm />)
+
+    const urls = () => fetchMock.mock.calls.map(([url]) => url)
+    await waitFor(() =>
+      expect(urls()).toContainEqual(expect.stringMatching(/\/sites\/77\/monitoring_answers\/9$/))
+    )
+    expect(urls()).not.toContainEqual(expect.stringContaining('/sites/42/'))
   })
 
   describe('ManagementStatusAndEffectivenessForm', () => {

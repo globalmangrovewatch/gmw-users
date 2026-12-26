@@ -1,7 +1,6 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'next/navigation'
 import { MdSettings } from 'react-icons/md'
 
 import DownloadDataMenu from '@/components/DownloadDataMenu'
@@ -29,6 +28,7 @@ import ClearSiteResponses from './ClearSiteResponses'
 import DeleteSite from './DeleteSite'
 import ProgressTracker from './ProgressTracker'
 import MonitoringFormsList from './MonitoringFormsList'
+import { useSiteId } from '@/lib/siteRoute'
 
 const pageLanguage = language.pages.siteQuestionsOverview
 const { formName } = pageLanguage
@@ -59,7 +59,7 @@ const sortByMonitoringDate = (forms: MonitoringForm[]) =>
 
 /** A site's overview: links to every registration, intervention and monitoring form. */
 function SiteOverview() {
-  const { siteId } = useParams<{ siteId: string }>()
+  const siteId = useSiteId()
 
   const siteQuery = useQuery(siteQueries.detail(siteId))
   const landscapesQuery = useQuery(landscapeQueries.list())

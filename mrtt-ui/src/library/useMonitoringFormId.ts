@@ -1,12 +1,6 @@
-import { useParams } from 'next/navigation'
+import { useSiteRoute } from '@/lib/siteRoute'
 
-/**
- * Monitoring form routes use an optional catch-all (`[[...monitoringFormId]]`),
- * so the param is an array, or undefined for a new form.
- */
-const useMonitoringFormId = (): string | undefined => {
-  const { monitoringFormId } = useParams<{ monitoringFormId?: string[] }>()
-  return monitoringFormId?.[0]
-}
+/** The monitoring form in the URL, or undefined for a new form. */
+const useMonitoringFormId = (): string | undefined => useSiteRoute().monitoringFormId
 
 export default useMonitoringFormId

@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { useParams, usePathname, useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   useCallback,
   useEffect,
@@ -48,6 +48,7 @@ import { getSiteProgress } from '@/library/siteProgress'
 import useMonitoringFormId from '@/library/useMonitoringFormId'
 import { siteQueries, useUpdateSite } from '@/queries/sites'
 import type { Privacy } from '@/types/api'
+import { useSiteId } from '@/lib/siteRoute'
 
 const componentLanguage = language.questionNav
 
@@ -103,7 +104,7 @@ function QuestionNav({
   ...props
 }: QuestionNavProps) {
   const [isPrivacySaveError, setIsPrivacySaveError] = useState(false)
-  const { siteId } = useParams<{ siteId: string }>()
+  const siteId = useSiteId()
   const monitorIdUrl = useMonitoringFormId()
   const currentSectionNameIndex = SECTION_NAMES.indexOf(currentSection)
   const isFormPrivacyDisabled = currentSection === 'project-details'

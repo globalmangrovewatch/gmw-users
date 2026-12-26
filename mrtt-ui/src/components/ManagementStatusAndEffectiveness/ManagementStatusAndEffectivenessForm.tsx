@@ -1,6 +1,5 @@
 'use client'
 
-import { useParams } from 'next/navigation'
 import { useFormContext, useWatch } from 'react-hook-form'
 
 import CheckboxGroupWithLabelAndController from '@/components/CheckboxGroupWithLabelAndController'
@@ -19,6 +18,7 @@ import language from '@/language'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import { useInitializeQuestionMappedFormMonitors } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
 import useMonitoringFormId from '@/library/useMonitoringFormId'
+import { useSiteId } from '@/lib/siteRoute'
 
 type SelectQuestion =
   | 'stakeholderInfluence'
@@ -60,7 +60,7 @@ function ManagementStatusAndEffectivenessForm() {
   const form = useFormContext<RegistrationFormValues>()
   const { control } = form
   const errors = form.formState.errors
-  const { siteId } = useParams<{ siteId: string }>()
+  const siteId = useSiteId()
   const monitoringFormId = useMonitoringFormId()
 
   const managementStatusChanges = useWatch({ control, name: 'managementStatusChanges' })

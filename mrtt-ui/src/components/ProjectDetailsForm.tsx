@@ -5,7 +5,6 @@ import turfBboxPolygon from '@turf/bbox-polygon'
 import turfConvex from '@turf/convex'
 import type { BBox, FeatureCollection, Geometry } from 'geojson'
 import dynamic from 'next/dynamic'
-import { useParams } from 'next/navigation'
 import { useState } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 
@@ -30,6 +29,7 @@ import { projectDetails as questions } from '@/data/questions'
 import type { RegistrationFormValues } from '@/forms/schemas'
 import language from '@/language'
 import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
+import { useSiteId } from '@/lib/siteRoute'
 
 // mapbox-gl touches `window` on import, so the map only ever loads in the browser.
 const ProjectAreaMap = dynamic(() => import('@/components/ProjectAreaMap'), { ssr: false })
@@ -57,7 +57,7 @@ function ProjectDetailsForm() {
   const form = useFormContext<RegistrationFormValues>()
   const errors = form.formState.errors
   const [mapExtent, setMapExtent] = useState<BBox | number[]>()
-  const { siteId } = useParams<{ siteId: string }>()
+  const siteId = useSiteId()
 
   // Saved answers may hold 'true' / 'false' strings; the radio group stores booleans.
   const hasProjectEndDate = useWatch({ control: form.control, name: 'hasProjectEndDate' })

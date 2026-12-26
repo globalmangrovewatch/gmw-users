@@ -25,7 +25,11 @@ const { router, saveBlob } = vi.hoisted(() => ({
 }))
 let params: Record<string, string> = {}
 
-vi.mock('next/navigation', () => ({ useRouter: () => router, useParams: () => params }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => router,
+  useParams: () => params,
+  usePathname: () => (params.siteId ? `/sites/${params.siteId}/overview` : '/')
+}))
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ currentUser: { email: 'Me@Example.org' } })
 }))

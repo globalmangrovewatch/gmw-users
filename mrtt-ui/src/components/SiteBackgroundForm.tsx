@@ -1,6 +1,5 @@
 'use client'
 
-import { useParams } from 'next/navigation'
 import { useFieldArray, useFormContext, useWatch, type FieldPath } from 'react-hook-form'
 
 import CheckboxGroupWithLabelAndController from '@/components/CheckboxGroupWithLabelAndController'
@@ -24,6 +23,7 @@ import language from '@/language'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
 import { makeValidClassName } from '@/library/strings/makeValidClassName'
+import { useSiteId } from '@/lib/siteRoute'
 
 type SelectQuestion =
   | 'managementStatus'
@@ -34,7 +34,7 @@ type SelectQuestion =
 function SiteBackgroundForm() {
   const form = useFormContext<RegistrationFormValues>()
   const errors = form.formState.errors
-  const { siteId } = useParams<{ siteId: string }>()
+  const siteId = useSiteId()
 
   useInitializeQuestionMappedForm({ siteId, key: 'siteBackground', form })
 

@@ -1,6 +1,5 @@
 'use client'
 
-import { useParams } from 'next/navigation'
 import { useFieldArray, useFormContext, useWatch, type FieldPath } from 'react-hook-form'
 
 import CheckboxWithLabel from '@/components/form/CheckboxWithLabel'
@@ -38,6 +37,7 @@ import {
 } from '@/library/causesOfDecline'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
 import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
+import { useSiteId } from '@/lib/siteRoute'
 
 const yesNoOptions = [
   { label: 'Yes', value: 'true' },
@@ -94,7 +94,7 @@ function CausesOfDeclineForm() {
   const form = useFormContext<RegistrationFormValues>()
   const { control } = form
   const errors = form.formState.errors
-  const { siteId } = useParams<{ siteId: string }>()
+  const siteId = useSiteId()
 
   const { fields: causes, replace: replaceCauses } = useFieldArray({
     name: 'causesOfDecline',
