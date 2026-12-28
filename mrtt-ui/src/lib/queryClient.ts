@@ -1,6 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 
 import { connectOnlineManager } from '@/lib/offline/connection'
+import { clearPersistedQueries } from '@/lib/offline/queryPersistence'
 
 export function makeQueryClient() {
   return new QueryClient({
@@ -33,4 +34,10 @@ export function getQueryClient() {
     browserQueryClient = makeQueryClient()
   }
   return browserQueryClient
+}
+
+// Drops all API data, in memory and on the device: it belongs to another user or environment.
+export function clearQueryCache() {
+  getQueryClient().clear()
+  void clearPersistedQueries()
 }

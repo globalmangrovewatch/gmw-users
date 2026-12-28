@@ -1,11 +1,12 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { MdSettings } from 'react-icons/md'
 
 import DownloadDataMenu from '@/components/DownloadDataMenu'
 import ItemDoesntExist from '@/components/ItemDoesntExist'
 import LoadingIndicator from '@/components/LoadingIndicator'
+import { OfflineMessage, offlineLanguage } from '@/components/OfflineGuards'
 import {
   ButtonContainer,
   ContentWrapper,
@@ -17,11 +18,12 @@ import {
 import { toast } from '@/components/ui/toast'
 import { ItemSubTitle, ItemTitle, Link, ButtonLinkOutline } from '@/components/ui/typography'
 import { isNotFound, useLoadErrorToast } from '@/hooks/useLoadErrorToast'
+import { useRequestsOnline } from '@/hooks/useOnlineStatus'
 import language from '@/language'
 import { saveBlob } from '@/lib/download'
 import { landscapeQueries } from '@/queries/landscapes'
-import { downloadSiteReport, siteQueries } from '@/queries/sites'
-import type { MonitoringForm } from '@/types/api'
+import { downloadSiteReport, siteKeys, siteQueries } from '@/queries/sites'
+import type { MonitoringForm, Site } from '@/types/api'
 
 import AddMonitoringSectionMenu from './AddMonitoringSectionMenu'
 import ClearSiteResponses from './ClearSiteResponses'
@@ -58,11 +60,22 @@ const sortByMonitoringDate = (forms: MonitoringForm[]) =>
     return a.monitoring_date > b.monitoring_date ? -1 : 1
   })
 
+// Still loading. A query paused offline with nothing on the device is not: the overview shows
+// what it has, so a monitoring form can be added offline for any site in the sites list.
+const isLoading = (query: UseQueryResult) => query.isPending && query.fetchStatus !== 'paused'
+
 /** A site's overview: links to every registration, intervention and monitoring form. */
 function SiteOverview() {
   const siteId = useSiteId()
+  const queryClient = useQueryClient()
+  const isOnline = useRequestsOnline()
 
-  const siteQuery = useQuery(siteQueries.detail(siteId))
+  const siteQuery = useQuery({
+    ...siteQueries.detail(siteId),
+    // Offline, a site never opened is shown from its entry in the sites list.
+    placeholderData: () =>
+      queryClient.getQueryData<Site[]>(siteKeys.all)?.find(({ id }) => String(id) === siteId)
+  })
   const landscapesQuery = useQuery(landscapeQueries.list())
   const monitorsQuery = useQuery(siteQueries.monitors(siteId))
   const registrationQuery = useQuery(siteQueries.registration(siteId))
@@ -74,7 +87,9 @@ function SiteOverview() {
   )
 
   const site = siteQuery.data
-  const landscape = landscapesQuery.data?.find(({ id }) => id === site?.landscape_id)
+  const landscapeName =
+    landscapesQuery.data?.find(({ id }) => id === site?.landscape_id)?.landscape_name ??
+    site?.landscape_name
   const monitoringForms = sortByMonitoringDate(monitorsQuery.data ?? [])
 
   const handleDownload = (publicOnly: boolean) => {
@@ -98,15 +113,17 @@ function SiteOverview() {
     </TableAlternatingRows>
   )
 
-  if (
-    siteQuery.isPending ||
-    landscapesQuery.isPending ||
-    monitorsQuery.isPending ||
-    registrationQuery.isPending
-  ) {
+  if ([siteQuery, landscapesQuery, monitorsQuery, registrationQuery].some(isLoading)) {
     return <LoadingIndicator />
   }
   if (isNotFound(siteQuery.error)) return <ItemDoesntExist item='site' />
+  if (!site && !isOnline) {
+    return (
+      <OfflineMessage title={offlineLanguage.notOpenedTitle}>
+        {offlineLanguage.notOpened}
+      </OfflineMessage>
+    )
+  }
 
   return (
     <ContentWrapper>
@@ -117,11 +134,11 @@ function SiteOverview() {
             className='leading-normal font-light max-desktop:wrap-break-word'>
             {site ? pageLanguage.getSiteTitle(site.site_name, siteId) : null}
           </ItemTitle>
-          <ItemSubTitle>{landscape?.landscape_name}</ItemSubTitle>
+          <ItemSubTitle>{landscapeName}</ItemSubTitle>
         </div>
         <ButtonContainer>
           <DownloadDataMenu label={pageLanguage.downloadSiteData} onSelect={handleDownload} />
-          {site ? <ClearSiteResponses site={site} /> : null}
+          {site && isOnline ? <ClearSiteResponses site={site} /> : null}
           <ButtonLinkOutline href={`/sites/${siteId}/edit`}>
             <MdSettings className='size-6 shrink-0' aria-hidden='true' /> {pageLanguage.settings}
           </ButtonLinkOutline>
@@ -136,12 +153,14 @@ function SiteOverview() {
       {sectionLinks(interventionSections)}
       <h3 className={sectionHeaderClassName}>{pageLanguage.formGroupTitle.monitoring}</h3>
       <AddMonitoringSectionMenu siteId={siteId} />
-      {monitoringForms.length ? (
+      {monitorsQuery.data === undefined && !isOnline ? (
+        <RowCenterCenter>{offlineLanguage.monitoringFormsNotOpened}</RowCenterCenter>
+      ) : monitoringForms.length ? (
         <MonitoringFormsList monitoringFormsSortedByDate={monitoringForms} siteId={siteId} />
       ) : (
         <RowCenterCenter>{pageLanguage.noMonitoringSections}</RowCenterCenter>
       )}
-      {site ? (
+      {site && isOnline ? (
         <div className='flex justify-end pt-10'>
           <DeleteSite site={site} />
         </div>
