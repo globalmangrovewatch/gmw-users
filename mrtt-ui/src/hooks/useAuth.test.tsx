@@ -4,8 +4,9 @@ import { onlineManager } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { AuthProvider, useAuth } from './useAuth'
-import { exchangeCode, readAndStripCode, silentSsoCheck } from '@/hooks/sso'
+import { exchangeCode, readAndStripCode, silentSsoCheck, ssoLogout } from '@/hooks/sso'
 import { api } from '@/lib/api'
+import { clearLogoutPending, isLogoutPending, markLogoutPending } from '@/lib/auth/pendingLogout'
 import { clearProfile, readProfile, saveProfile } from '@/lib/auth/storedProfile'
 import { getAuthToken, setAuthToken } from '@/lib/auth/token'
 import { setWaitingForSession } from '@/lib/offline/connection'
@@ -14,7 +15,20 @@ import { getQueryClient } from '@/lib/queryClient'
 vi.mock('@/hooks/sso', () => ({
   exchangeCode: vi.fn<typeof exchangeCode>(),
   readAndStripCode: vi.fn<typeof readAndStripCode>(),
-  silentSsoCheck: vi.fn<typeof silentSsoCheck>()
+  silentSsoCheck: vi.fn<typeof silentSsoCheck>(),
+  ssoLogout: vi.fn<typeof ssoLogout>(async () => true)
+}))
+
+// The pending-logout flag, kept in memory instead of IndexedDB.
+let logoutPending = false
+vi.mock('@/lib/auth/pendingLogout', () => ({
+  markLogoutPending: vi.fn<typeof markLogoutPending>(async () => {
+    logoutPending = true
+  }),
+  isLogoutPending: vi.fn<typeof isLogoutPending>(async () => logoutPending),
+  clearLogoutPending: vi.fn<typeof clearLogoutPending>(async () => {
+    logoutPending = false
+  })
 }))
 
 vi.mock('@/lib/auth/storedProfile', () => ({
@@ -301,5 +315,126 @@ describe('AuthProvider offline', () => {
     fireEvent.click(screen.getByText('log in as other'))
 
     await waitFor(() => expect(getQueryClient().getQueryData(['sites'])).toBeUndefined())
+  })
+})
+
+describe('AuthProvider logout and GMW session', () => {
+  beforeEach(() => {
+    logoutPending = false
+    setAuthToken(null)
+    vi.mocked(readAndStripCode).mockReturnValue(null)
+    vi.mocked(silentSsoCheck).mockResolvedValue(null)
+    vi.mocked(readProfile).mockResolvedValue(null)
+    vi.mocked(ssoLogout).mockResolvedValue(true)
+  })
+
+  afterEach(() => {
+    setWaitingForSession(false)
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
+  })
+
+  const Session = () => {
+    const { isChecking, isLoggedIn, login, logout } = useAuth()
+    if (isChecking) return <span>checking</span>
+    return (
+      <>
+        <span>{isLoggedIn ? 'logged in' : 'logged out'}</span>
+        <button onClick={() => login('jwt', { email: 'maria@example.com' })}>log in</button>
+        <button onClick={logout}>log out</button>
+      </>
+    )
+  }
+
+  const renderSession = () =>
+    render(
+      <AuthProvider>
+        <Session />
+      </AuthProvider>
+    )
+
+  it('ends the GMW session on logout', async () => {
+    renderSession()
+    fireEvent.click(await screen.findByText('log in'))
+    fireEvent.click(screen.getByText('log out'))
+
+    await waitFor(() => expect(ssoLogout).toHaveBeenCalled())
+    await waitFor(() => expect(logoutPending).toBe(false))
+  })
+
+  it('keeps the logout pending when the GMW session cannot be ended (offline)', async () => {
+    vi.mocked(ssoLogout).mockResolvedValue(false)
+    renderSession()
+    fireEvent.click(await screen.findByText('log in'))
+    fireEvent.click(screen.getByText('log out'))
+
+    await waitFor(() => expect(markLogoutPending).toHaveBeenCalled())
+    await waitFor(() => expect(ssoLogout).toHaveBeenCalled())
+    expect(logoutPending).toBe(true)
+  })
+
+  it('skips silent SSO while a pending logout cannot be finished', async () => {
+    logoutPending = true
+    vi.mocked(ssoLogout).mockResolvedValue(false)
+    vi.mocked(silentSsoCheck).mockResolvedValue('sso-code')
+    renderSession()
+
+    expect(await screen.findByText('logged out')).toBeInTheDocument()
+    expect(silentSsoCheck).not.toHaveBeenCalled()
+    expect(await isLogoutPending()).toBe(true)
+  })
+
+  it('finishes a pending logout before silent SSO', async () => {
+    logoutPending = true
+    renderSession()
+
+    expect(await screen.findByText('logged out')).toBeInTheDocument()
+    expect(ssoLogout).toHaveBeenCalled()
+    expect(silentSsoCheck).toHaveBeenCalled()
+    expect(logoutPending).toBe(false)
+  })
+
+  it('still signs in with a code from the URL while a logout is pending', async () => {
+    logoutPending = true
+    vi.mocked(ssoLogout).mockResolvedValue(false)
+    vi.mocked(readAndStripCode).mockReturnValue('code')
+    vi.mocked(exchangeCode).mockResolvedValue({
+      token: 'jwt',
+      user: { email: 'maria@example.com' }
+    })
+    renderSession()
+
+    expect(await screen.findByText('logged in')).toBeInTheDocument()
+    expect(logoutPending).toBe(false)
+  })
+
+  it('stays logged out when the user logs out while reconnecting', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    vi.mocked(readProfile).mockResolvedValue({
+      user: { email: 'maria@example.com' },
+      signedInAt: Date.now()
+    })
+    let answerSso: (code: string | null) => void = () => {}
+    vi.mocked(silentSsoCheck).mockImplementation(
+      () => new Promise((resolve) => (answerSso = resolve))
+    )
+    vi.mocked(exchangeCode).mockResolvedValue({
+      token: 'jwt',
+      user: { email: 'maria@example.com' }
+    })
+    renderSession()
+    await screen.findByText('logged in')
+
+    // Back online: silent SSO starts, then the user logs out before it answers.
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    await waitFor(() => expect(silentSsoCheck).toHaveBeenCalled())
+    fireEvent.click(screen.getByText('log out'))
+    await act(async () => answerSso('sso-code'))
+
+    expect(screen.getByText('logged out')).toBeInTheDocument()
+    expect(getAuthToken()).toBeNull()
   })
 })

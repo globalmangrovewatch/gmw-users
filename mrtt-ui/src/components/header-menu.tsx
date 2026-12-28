@@ -10,7 +10,6 @@ import { useNavigationBlocker } from '@/components/NavigationBlocker/NavigationB
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useAuth } from '@/hooks/useAuth'
-import { ssoLogout } from '@/hooks/sso'
 import language from '@/language'
 import { cn } from '@/lib/cn'
 
@@ -29,8 +28,8 @@ function HeaderMenu({ className, align = 'end', ...contentProps }: HeaderMenuPro
   const { confirmNavigation } = useNavigationBlocker()
   const userName = currentUser?.name || currentUser?.email
 
-  async function logOut() {
-    await ssoLogout()
+  function logOut() {
+    // Also ends the GMW session, now or, when offline, before the next silent SSO check.
     logout()
     router.push('/auth/login')
   }
@@ -38,7 +37,7 @@ function HeaderMenu({ className, align = 'end', ...contentProps }: HeaderMenuPro
   function handleLogoutOnClick() {
     setIsMenuOpen(false)
     // Unsaved changes in a form are saved or discarded first.
-    confirmNavigation(() => void logOut())
+    confirmNavigation(logOut)
   }
 
   function handleContactUsClick() {

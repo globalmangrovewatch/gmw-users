@@ -37,11 +37,14 @@ export async function syncSession(token: string): Promise<void> {
   }
 }
 
-export async function ssoLogout(): Promise<void> {
+/** Ends the GMW session. Resolves to whether it was ended (false offline, for example). */
+export async function ssoLogout(): Promise<boolean> {
   try {
     await gmwApi.post('/api/auth/sso/logout', {})
+    return true
   } catch (error) {
     console.warn('SSO logout request failed', error)
+    return false
   }
 }
 
