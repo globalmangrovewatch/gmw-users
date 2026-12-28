@@ -3,22 +3,12 @@
 // The site and monitoring form a `/sites/...` URL points at.
 export type SiteRoute = { siteId?: string; monitoringFormId?: string }
 
-// `/sites/new` is the new-site page, not a site.
-const NOT_A_SITE = new Set(['new'])
+// Site and monitoring form ids are numbers in the API. They end up in API paths, so a segment is
+// an id only when it is all digits: anything else (`new`, `..%2Fusers`, `%252e%252e`, `42%3F`) is
+// refused, including the new-site page `/sites/new`.
+const ID = /^\d+$/
 
-/**
- * A URL segment as an id, or undefined when it is not one. Ids end up in API paths, so a segment
- * that decodes to a path (`..%2Fusers`), a dot segment or malformed escapes is refused.
- */
-function toId(segment: string | undefined): string | undefined {
-  if (!segment) return undefined
-  try {
-    const id = decodeURIComponent(segment)
-    return /[/\\]/.test(id) || id === '.' || id === '..' ? undefined : id
-  } catch {
-    return undefined
-  }
-}
+const toId = (segment: string | undefined) => (segment && ID.test(segment) ? segment : undefined)
 
 /**
  * Reads the ids from a site URL:
@@ -29,7 +19,7 @@ export function parseSiteRoute(pathname: string): SiteRoute {
   const [root, siteSegment, page, , monitoringSegment] = pathname.split('/').filter(Boolean)
   const siteId = toId(siteSegment)
 
-  if (root !== 'sites' || !siteId || NOT_A_SITE.has(siteId)) return {}
+  if (root !== 'sites' || !siteId) return {}
 
   const route: SiteRoute = { siteId }
   const monitoringFormId = page === 'form' ? toId(monitoringSegment) : undefined

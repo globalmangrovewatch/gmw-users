@@ -11,8 +11,7 @@ describe('parseSiteRoute', () => {
     ],
     ['/sites/42/overview', { siteId: '42' }],
     ['/sites/42/edit', { siteId: '42' }],
-    ['/sites/42/', { siteId: '42' }],
-    ['/sites/a%20b/overview', { siteId: 'a b' }]
+    ['/sites/42/', { siteId: '42' }]
   ])('reads the ids from %s', (pathname, expected) => {
     expect(parseSiteRoute(pathname)).toEqual(expected)
   })
@@ -29,7 +28,13 @@ describe('parseSiteRoute', () => {
     ['/sites/..%2Fusers/overview', {}],
     ['/sites/42%2F..%2F7/overview', {}],
     ['/sites/42/form/ecological-status-and-outcomes/..%2F..%2Fusers', { siteId: '42' }],
-    ['/sites/%E0%A4%A/overview', {}]
+    ['/sites/%E0%A4%A/overview', {}],
+    ['/sites/%252e%252e/overview', {}],
+    ['/sites/42%3F/overview', {}],
+    ['/sites/42%23/overview', {}],
+    ['/sites/.%09./overview', {}],
+    ['/sites/a%20b/overview', {}],
+    ['/sites/42/form/ecological-status-and-outcomes/7%3Fx', { siteId: '42' }]
   ])('refuses ids that are not ids in %s', (pathname, expected) => {
     expect(parseSiteRoute(pathname)).toEqual(expected)
   })
