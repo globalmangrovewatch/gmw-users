@@ -11,7 +11,12 @@ describe('parseSiteRoute', () => {
     ],
     ['/sites/42/overview', { siteId: '42' }],
     ['/sites/42/edit', { siteId: '42' }],
-    ['/sites/42/', { siteId: '42' }]
+    ['/sites/42/', { siteId: '42' }],
+    // A monitoring form created offline has a client id until it is saved (GMW-1259).
+    [
+      '/sites/42/form/costs-x/local-0b8f2c1e-6a4d-4f7e-9c3b-2d1a5e8f7a6b',
+      { siteId: '42', monitoringFormId: 'local-0b8f2c1e-6a4d-4f7e-9c3b-2d1a5e8f7a6b' }
+    ]
   ])('reads the ids from %s', (pathname, expected) => {
     expect(parseSiteRoute(pathname)).toEqual(expected)
   })
@@ -34,6 +39,8 @@ describe('parseSiteRoute', () => {
     ['/sites/42%23/overview', {}],
     ['/sites/.%09./overview', {}],
     ['/sites/a%20b/overview', {}],
+    ['/sites/local-0b8f2c1e-6a4d-4f7e-9c3b-2d1a5e8f7a6b/overview', {}],
+    ['/sites/42/form/costs-x/local-..%2F', { siteId: '42' }],
     ['/sites/42/form/ecological-status-and-outcomes/7%3Fx', { siteId: '42' }]
   ])('refuses ids that are not ids in %s', (pathname, expected) => {
     expect(parseSiteRoute(pathname)).toEqual(expected)

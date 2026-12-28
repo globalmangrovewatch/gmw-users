@@ -1,9 +1,14 @@
 // @vitest-environment node
+import { readdirSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
+
 import {
   handlePageRequest,
   isNeverCachedRequest,
   isPageRequest,
-  pageTemplateFor
+  pageTemplateFor,
+  SITE_PAGE_TEMPLATES,
+  warmPageTemplates
 } from '@/lib/offline/pageCache'
 
 const ORIGIN = 'https://mrtt.test'
@@ -174,5 +179,73 @@ describe('handlePageRequest', () => {
     })
 
     expect([...cache.entries.keys()]).toEqual([`${ORIGIN}/sites`])
+  })
+})
+
+describe('SITE_PAGE_TEMPLATES', () => {
+  // Every page under /sites/[siteId], as a template: a page missing here would not open offline
+  // until it has been visited online.
+  function templatesOnDisk() {
+    const root = join(process.cwd(), 'src/app/(protected)/sites/[siteId]')
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory()
+          ? walk(join(dir, entry.name))
+          : entry.name === 'page.tsx'
+            ? [relative(root, dir).split(sep).join('/')]
+            : []
+      )
+    return walk(root).flatMap((path) => {
+      const base = `/sites/:site/${path.replace('/[[...monitoringFormId]]', '')}`
+      return path.endsWith('[[...monitoringFormId]]') ? [base, `${base}/:form`] : [base]
+    })
+  }
+
+  it('lists every site page', () => {
+    expect([...SITE_PAGE_TEMPLATES].sort()).toEqual(templatesOnDisk().sort())
+  })
+
+  it.each([...SITE_PAGE_TEMPLATES])('%s is its own template', (template) => {
+    expect(pageTemplateFor(template.replace(':site', '0').replace(':form', '0'))).toBe(template)
+  })
+})
+
+describe('warmPageTemplates', () => {
+  it('keeps the page of every site page template, loaded for a placeholder site', async () => {
+    const cache = fakeCache()
+    const fetched: string[] = []
+    await warmPageTemplates({
+      cache,
+      fetch: (req) => {
+        fetched.push(new URL(req.url).pathname)
+        return Promise.resolve(page(`page for ${new URL(req.url).pathname}`))
+      },
+      origin: ORIGIN
+    })
+
+    expect(fetched).toContain('/sites/0/form/project-details')
+    expect(fetched).toContain('/sites/0/form/ecological-status-and-outcomes/0')
+    expect(
+      await (await cache.match('/__page-template/sites/:site/form/project-details'))?.text()
+    ).toBe('page for /sites/0/form/project-details')
+    expect(cache.entries.size).toBe(SITE_PAGE_TEMPLATES.length)
+  })
+
+  it('skips pages that fail, keeping the rest', async () => {
+    const cache = fakeCache()
+    await warmPageTemplates({
+      cache,
+      fetch: (req) =>
+        new URL(req.url).pathname.endsWith('/costs')
+          ? Promise.reject(new TypeError('Failed to fetch'))
+          : new URL(req.url).pathname.endsWith('/overview')
+            ? Promise.resolve(page('server error', { status: 500 }))
+            : Promise.resolve(page('ok')),
+      origin: ORIGIN
+    })
+
+    expect(await cache.match('/__page-template/sites/:site/form/costs')).toBeUndefined()
+    expect(await cache.match('/__page-template/sites/:site/overview')).toBeUndefined()
+    expect(cache.entries.size).toBe(SITE_PAGE_TEMPLATES.length - 2)
   })
 })

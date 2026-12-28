@@ -20,6 +20,65 @@ export function pageTemplateFor(pathname: string): string | null {
   return `/${segments.slice(0, monitoringFormId ? 5 : 4).join('/')}`
 }
 
+const MONITORING_SECTIONS = [
+  'ecological-status-and-outcomes',
+  'management-status-and-effectiveness',
+  'socioeconomic-and-governance-status'
+]
+
+/**
+ * Every page under `/sites/<siteId>/`, as its template (kept in step with the routes by a test).
+ * Their documents are the same for every site and user, so they are loaded when the service
+ * worker installs: each section opens offline even if it was never opened online.
+ */
+export const SITE_PAGE_TEMPLATES = [
+  '/sites/:site/overview',
+  '/sites/:site/edit',
+  ...[
+    'project-details',
+    'site-background',
+    'restoration-aims',
+    'causes-of-decline',
+    'pre-restoration-assessment',
+    'site-interventions',
+    'costs'
+  ].map((section) => `/sites/:site/form/${section}`),
+  ...MONITORING_SECTIONS.flatMap((section) => [
+    `/sites/:site/form/${section}`,
+    `/sites/:site/form/${section}/:form`
+  ])
+]
+
+// Any valid id loads the same document.
+const PLACEHOLDER_ID = '0'
+
+type WarmOptions = {
+  cache: Pick<Cache, 'put'>
+  fetch: (request: Request) => Promise<Response>
+  origin: string
+}
+
+/**
+ * Loads and keeps the document of every site page template. A page that fails is skipped: it is
+ * kept later, the first time it loads online.
+ */
+export async function warmPageTemplates({ cache, fetch, origin }: WarmOptions) {
+  await Promise.all(
+    SITE_PAGE_TEMPLATES.map(async (template) => {
+      const path = template.replace(':site', PLACEHOLDER_ID).replace(':form', PLACEHOLDER_ID)
+      try {
+        const response = await fetch(new Request(`${origin}${path}`, { credentials: 'omit' }))
+        if (isHtml(response)) await cache.put(`${TEMPLATE_PREFIX}${template}`, response)
+      } catch {
+        // Offline or unreachable: nothing to keep.
+      }
+    })
+  )
+}
+
+const isHtml = (response: Response) =>
+  response.ok && Boolean(response.headers.get('Content-Type')?.includes('text/html'))
+
 const FILE_PATH = /\.[a-z0-9]+$/i
 const NOT_A_PAGE = /^\/(_next|api|serwist)\//
 
@@ -78,8 +137,7 @@ export async function handlePageRequest(
     return kept ?? (await fallback()) ?? Response.error()
   }
 
-  const isPage = response.ok && response.headers.get('Content-Type')?.includes('text/html')
-  if (isPage) {
+  if (isHtml(response)) {
     await cache.put(pathname, response.clone())
     if (templateKey) await cache.put(templateKey, response.clone())
   }
