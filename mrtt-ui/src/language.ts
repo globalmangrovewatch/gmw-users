@@ -247,6 +247,7 @@ const pages = {
   siteQuestionsOverview: {
     downloadSiteData: 'Download Report',
     settings: 'Settings',
+    getSiteTitle: (siteName: string, siteId: string) => `${siteName} - ${siteId}`,
 
     formGroupTitle: {
       intervention: 'Intervention',

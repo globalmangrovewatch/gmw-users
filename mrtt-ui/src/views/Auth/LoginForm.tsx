@@ -154,7 +154,7 @@ function LoginForm({ isUserNew = false }: LoginFormProps) {
               {pageLanguage.forgotPassword}
             </FooterLink>
             <hr className='w-full border border-black/10' />
-            <p className='text-sm text-[#0f2b3b]'>
+            <p className='text-sm text-navy'>
               Don&apos;t have an account?&nbsp;
               <FooterLink href='/auth/signup'>{pageLanguage.signUp}</FooterLink>
             </p>

@@ -51,7 +51,7 @@ function AboutContent() {
           href={USER_GUIDE_URL}
           rel='noreferrer'
           target='_blank'
-          className='text-[#009b93] hover:text-brand-hover'>
+          className='text-brand-700 hover:text-brand-hover'>
           user guide
         </a>{' '}
         (also available in English, French, Spanish, Bahasa Indonesia, Portuguese, Swahili, and
@@ -60,7 +60,7 @@ function AboutContent() {
       </AboutParagraph>
       <AboutParagraph className='pb-0'>
         For questions and potential training opportunities please email:{' '}
-        <span className='text-[#009b93]'>contact@globalmangrovewatch.org</span>
+        <span className='text-brand-700'>contact@globalmangrovewatch.org</span>
       </AboutParagraph>
     </div>
   )

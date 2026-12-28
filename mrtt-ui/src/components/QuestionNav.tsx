@@ -336,7 +336,7 @@ function QuestionNav({
                 <SelectTrigger
                   id='form-privacy'
                   aria-label='Section privacy'
-                  className='h-auto w-auto gap-0.5 self-stretch rounded border-[#009b93] text-[15px] text-[#009b93] uppercase hover:bg-[#009b93] hover:text-white data-disabled:border-[#AFC4C3] data-disabled:bg-page data-disabled:text-[#AFC4C3] data-disabled:opacity-100 data-disabled:hover:bg-page'>
+                  className='h-auto w-auto gap-0.5 self-stretch rounded border-brand-700 text-[15px] text-brand-700 uppercase hover:bg-brand-700 hover:text-white data-disabled:border-green-light data-disabled:bg-page data-disabled:text-green-light data-disabled:opacity-100 data-disabled:hover:bg-page'>
                   <SelectValue
                     placeholder={componentLanguage.privacySelectUndefined}
                     className='data-placeholder:text-current'
