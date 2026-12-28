@@ -56,7 +56,7 @@
     "@types/geojson": "7946.0.16",
     "@types/mapbox__mapbox-gl-draw": "1.4.9",
     "@types/node": "22.20.8",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.4.0",
     "@vitest/coverage-v8": "5.1.2",
     "husky": "9.1.7",
     "jsdom": "29.1.1",
