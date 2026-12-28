@@ -46,7 +46,8 @@ const interventionSections = [
   { path: 'costs', label: formName.costs }
 ]
 
-const sectionHeaderClassName = 'font-thin uppercase'
+// Browser h3 size (1.17em) without its margins: each heading sits right on its table.
+const sectionHeaderClassName = 'm-0 text-[1.17rem] leading-normal font-light uppercase'
 
 // Most recent first; forms without a date on top.
 const sortByMonitoringDate = (forms: MonitoringForm[]) =>
@@ -111,9 +112,10 @@ function SiteOverview() {
     <ContentWrapper>
       <TitleAndActionContainer>
         <div className='flex flex-col'>
-          <ItemTitle render={<h2 />}>{site?.site_name}</ItemTitle>
+          <ItemTitle render={<h2 />} className='leading-normal font-light'>
+            {site ? pageLanguage.getSiteTitle(site.site_name, siteId) : null}
+          </ItemTitle>
           <ItemSubTitle>{landscape?.landscape_name}</ItemSubTitle>
-          <p className='m-0 text-sm text-text-muted'>{pageLanguage.getSiteId(siteId)}</p>
         </div>
         <ButtonContainer>
           <DownloadDataMenu label={pageLanguage.downloadSiteData} onSelect={handleDownload} />

@@ -34,7 +34,7 @@ type AddMonitoringSectionMenuProps = { siteId: string }
 /** "Add monitoring section" button, opening a menu of the three monitoring forms. */
 function AddMonitoringSectionMenu({ siteId }: AddMonitoringSectionMenuProps) {
   return (
-    <div className='mb-4'>
+    <div className='mb-3.75'>
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button className='w-full' />}>
           {pageLanguage.addMonitoringSectionButton}
