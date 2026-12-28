@@ -13,7 +13,7 @@ import { clearLogoutPending, isLogoutPending, markLogoutPending } from '@/lib/au
 import { clearProfile, readProfile, saveProfile } from '@/lib/auth/storedProfile'
 import { setAuthToken } from '@/lib/auth/token'
 import { isNetworkOnline, setWaitingForSession, subscribeNetwork } from '@/lib/offline/connection'
-import { requestPersistentStorage } from '@/lib/offline/queryPersistence'
+import { requestPersistentStorage, setCacheOwner } from '@/lib/offline/queryPersistence'
 import { clearQueryCache } from '@/lib/queryClient'
 import {
   exchangeCode,
@@ -89,6 +89,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // in, so they never see the previous user's sites and answers, and kept for the same user.
       if (!nextUser || nextUser.email !== cacheOwnerRef.current) clearQueryCache()
       cacheOwnerRef.current = nextUser?.email ?? null
+      setCacheOwner(cacheOwnerRef.current)
       setAuthToken(nextToken)
       setTokenState(nextToken)
       setCurrentUser(nextUser ?? null)
@@ -108,6 +109,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     sessionEpochRef.current += 1
     clearQueryCache()
     cacheOwnerRef.current = null
+    setCacheOwner(null)
     setAuthToken(null)
     setTokenState(null)
     setCurrentUser(null)
@@ -120,6 +122,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // (they would fail without a token) until the connection returns and silent SSO gets one.
   const startOfflineSession = useCallback((user: AuthUser) => {
     cacheOwnerRef.current = user.email
+    setCacheOwner(user.email)
     setCurrentUser(user)
     setIsOfflineSession(true)
     setWaitingForSession(true)

@@ -1,11 +1,17 @@
 import {
-  persistQueryClientRestore,
   persistQueryClientSubscribe,
   type PersistedClient,
   type Persister
 } from '@tanstack/react-query-persist-client'
-import type { DehydrateOptions, QueryClient } from '@tanstack/react-query'
-import { del, get, set } from 'idb-keyval'
+import {
+  hydrate,
+  type DehydrateOptions,
+  type QueryClient,
+  type QueryKey
+} from '@tanstack/react-query'
+import { del, get, update } from 'idb-keyval'
+
+import { readProfile } from '@/lib/auth/storedProfile'
 
 // The API data kept on the device, so sites opened online can be filled in offline.
 //
@@ -14,7 +20,12 @@ import { del, get, set } from 'idb-keyval'
 //   background: only what the user opened online.
 // - Restored only when the app starts offline. Online, data comes from the API as before, so a
 //   form never shows answers from weeks ago and saves them over newer ones.
-// - Cleared on logout, when someone else signs in, and when the training mode changes.
+// - Stored with its owner (the signed-in user) and environment (live or training), and restored
+//   only for the same user and environment. Nothing is stored without a signed-in user.
+// - Cleared on logout, when someone else signs in, and when the training mode changes, in every
+//   open tab.
+// - Sites and monitoring forms no longer in a freshly loaded list (deleted, or access removed)
+//   are dropped, and so is a site the API refuses (403 or 404).
 
 const KEY = 'mrtt-query-cache'
 
@@ -37,65 +48,137 @@ export const dehydrateOptions: DehydrateOptions = {
   shouldDehydrateMutation: () => false
 }
 
+export type CacheScope = { owner: string; environment: string }
+
+export type StoredCache = PersistedClient & CacheScope
+
+const sameScope = (stored: StoredCache, scope: CacheScope) =>
+  stored.owner === scope.owner && stored.environment === scope.environment
+
+const startsWith = (queryKey: QueryKey, prefix: QueryKey) =>
+  prefix.every((part, index) => queryKey[index] === part)
+
+type DehydratedQuery = PersistedClient['clientState']['queries'][number]
+
+const idsOf = (data: unknown) =>
+  Array.isArray(data)
+    ? new Set(data.map((item) => String((item as { id?: unknown })?.id)))
+    : undefined
+
+// Drops what a list no longer holds: a site missing from the sites list (deleted, or the user
+// lost access) takes all its data with it, and a monitoring form missing from its site's list
+// is dropped.
+function pruneByLists(queries: DehydratedQuery[]): DehydratedQuery[] {
+  const siteIds = idsOf(
+    queries.find(({ queryKey }) => queryKey.length === 1 && queryKey[0] === 'sites')?.state.data
+  )
+  const monitorIds = new Map<string, Set<string> | undefined>()
+  for (const { queryKey, state } of queries) {
+    if (queryKey[0] === 'sites' && queryKey.length === 3 && queryKey[2] === 'monitors') {
+      monitorIds.set(String(queryKey[1]), idsOf(state.data))
+    }
+  }
+  return queries.filter(({ queryKey }) => {
+    if (queryKey[0] !== 'sites' || queryKey.length < 2) return true
+    const siteId = String(queryKey[1])
+    if (siteIds && !siteIds.has(siteId)) return false
+    if (queryKey.length === 4 && queryKey[2] === 'monitors') {
+      const ids = monitorIds.get(siteId)
+      if (ids && !ids.has(String(queryKey[3]))) return false
+    }
+    return true
+  })
+}
+
 /**
  * Adds the queries in `next` to those already stored. The query cache forgets a site a few
  * minutes after it was last shown, but the device keeps it until it is older than `maxAge`, so
- * every site opened online stays available offline.
+ * every site opened online stays available offline. Data stored for another user or
+ * environment is never kept.
  */
 export function mergePersistedClients(
-  previous: PersistedClient | undefined,
+  previous: StoredCache | undefined,
   next: PersistedClient,
+  scope: CacheScope,
   maxAge = CACHE_MAX_AGE_MS
-): PersistedClient {
-  if (!previous || previous.buster !== next.buster) return next
+): StoredCache {
+  const usable = previous && previous.buster === next.buster && sameScope(previous, scope)
   const updated = new Set(next.clientState.queries.map(({ queryHash }) => queryHash))
-  const kept = previous.clientState.queries.filter(
-    ({ queryHash, state }) =>
-      !updated.has(queryHash) && next.timestamp - state.dataUpdatedAt <= maxAge
-  )
+  const kept = usable
+    ? previous.clientState.queries.filter(
+        ({ queryHash, state }) =>
+          !updated.has(queryHash) && next.timestamp - state.dataUpdatedAt <= maxAge
+      )
+    : []
   return {
     ...next,
-    clientState: { ...next.clientState, queries: [...kept, ...next.clientState.queries] }
+    ...scope,
+    clientState: {
+      ...next.clientState,
+      queries: pruneByLists([...kept, ...next.clientState.queries])
+    }
   }
 }
 
-const isPersistedClient = (value: unknown): value is PersistedClient =>
+const isStoredCache = (value: unknown): value is StoredCache =>
   !!value &&
   typeof value === 'object' &&
-  'clientState' in value &&
-  Array.isArray((value as PersistedClient).clientState?.queries)
+  typeof (value as StoredCache).owner === 'string' &&
+  typeof (value as StoredCache).environment === 'string' &&
+  Array.isArray((value as StoredCache).clientState?.queries)
 
-async function readStored(): Promise<PersistedClient | undefined> {
+async function readStored(): Promise<StoredCache | undefined> {
   try {
     const value = await get(KEY)
-    return isPersistedClient(value) ? value : undefined
+    return isStoredCache(value) ? value : undefined
   } catch (error) {
     console.warn('Could not read the stored API data', error)
     return undefined
   }
 }
 
-// Writes are throttled (the cache changes often) and run one after another. Clearing bumps the
-// generation, so a write that started before the clear never puts the previous data back.
+// Whose data is in the cache, set by `AuthProvider`. Nothing is written without one.
+let owner: string | null = null
+let readEnvironment: () => string = () => 'live'
+
+export function setCacheOwner(email: string | null) {
+  owner = email
+}
+
+/** Where the environment (live or training) is read from; set by the query client provider. */
+export function setEnvironmentSource(source: () => string) {
+  readEnvironment = source
+}
+
+const currentScope = (): CacheScope | null =>
+  owner === null ? null : { owner, environment: readEnvironment() }
+
+// Writes are throttled (the cache changes often) and run one after another, each reading,
+// merging and writing in one IndexedDB transaction. Clearing bumps the generation, so a write
+// that was waiting never puts the previous data back.
 let generation = 0
 let pending: PersistedClient | null = null
 let timer: ReturnType<typeof setTimeout> | null = null
 let writing: Promise<void> = Promise.resolve()
 
+const enqueue = (task: () => Promise<void>) => {
+  writing = writing.then(task).catch((error) => console.warn('Could not store the API data', error))
+  return writing
+}
+
 function flush() {
   timer = null
   const client = pending
   pending = null
-  if (!client) return
+  const scope = currentScope()
+  if (!client || !scope) return
   const writeGeneration = generation
-  writing = writing
-    .then(async () => {
-      if (writeGeneration !== generation) return
-      const merged = mergePersistedClients(await readStored(), client)
-      if (writeGeneration !== generation) return
-      await set(KEY, merged)
-    })
-    .catch((error) => console.warn('Could not store the API data', error))
+  void enqueue(async () => {
+    if (writeGeneration !== generation) return
+    await update<StoredCache>(KEY, (previous) =>
+      mergePersistedClients(isStoredCache(previous) ? previous : undefined, client, scope)
+    )
+  })
 }
 
 export const persister: Persister = {
@@ -107,26 +190,85 @@ export const persister: Persister = {
   removeClient: () => clearPersistedQueries()
 }
 
-export async function clearPersistedQueries(): Promise<void> {
+// Every open tab shares the stored data: a clear in one tab makes the others drop their copy and
+// stop storing until someone signs in there.
+const channel =
+  typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('mrtt-query-cache')
+let onClearedElsewhere: () => void = () => {}
+
+/** What to do when another tab clears the stored data (drop this tab's cache too). */
+export function setClearedElsewhereHandler(handler: () => void) {
+  onClearedElsewhere = handler
+}
+
+function stopWriting() {
   generation += 1
   pending = null
   if (timer) clearTimeout(timer)
   timer = null
-  await writing
-  try {
-    await del(KEY)
-  } catch (error) {
-    console.warn('Could not clear the stored API data', error)
-  }
 }
 
-export async function restoreQueries(queryClient: QueryClient): Promise<void> {
+channel?.addEventListener('message', (event: MessageEvent) => {
+  if (event.data !== 'cleared') return
+  stopWriting()
+  owner = null
+  onClearedElsewhere()
+})
+
+export async function clearPersistedQueries(): Promise<void> {
+  stopWriting()
+  channel?.postMessage('cleared')
+  await enqueue(async () => {
+    try {
+      await del(KEY)
+    } catch (error) {
+      console.warn('Could not clear the stored API data', error)
+    }
+  })
+}
+
+/** Drops stored queries under `prefix`, e.g. a site the API now refuses. */
+export function removePersistedQueries(prefix: QueryKey): Promise<void> {
+  return enqueue(() =>
+    update<StoredCache | undefined>(KEY, (stored) =>
+      isStoredCache(stored)
+        ? {
+            ...stored,
+            clientState: {
+              ...stored.clientState,
+              queries: stored.clientState.queries.filter(
+                ({ queryKey }) => !startsWith(queryKey, prefix)
+              )
+            }
+          }
+        : stored
+    )
+  )
+}
+
+/**
+ * Puts the stored data back into the query cache, if it belongs to the user of the stored
+ * profile and the current environment. Data older than the maximum age is left out.
+ */
+export async function restoreQueries(queryClient: QueryClient, now = Date.now()): Promise<void> {
   try {
-    await persistQueryClientRestore({
-      queryClient,
-      persister,
-      buster: CACHE_BUSTER,
-      maxAge: CACHE_MAX_AGE_MS
+    const stored = await readStored()
+    if (!stored) return
+    if (stored.buster !== CACHE_BUSTER || now - stored.timestamp > CACHE_MAX_AGE_MS) {
+      await clearPersistedQueries()
+      return
+    }
+    const profile = await readProfile(now)
+    if (
+      !profile ||
+      !sameScope(stored, { owner: profile.user.email, environment: readEnvironment() })
+    )
+      return
+    hydrate(queryClient, {
+      ...stored.clientState,
+      queries: stored.clientState.queries.filter(
+        ({ state }) => now - state.dataUpdatedAt <= CACHE_MAX_AGE_MS
+      )
     })
   } catch (error) {
     console.warn('Could not restore the stored API data', error)

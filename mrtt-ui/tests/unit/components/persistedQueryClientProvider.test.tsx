@@ -2,11 +2,18 @@ import { QueryClient, useIsRestoring } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 
 import PersistedQueryClientProvider from '@/components/PersistedQueryClientProvider'
-import { restoreQueries, subscribeToQueries } from '@/lib/offline/queryPersistence'
+import {
+  restoreQueries,
+  setClearedElsewhereHandler,
+  setEnvironmentSource,
+  subscribeToQueries
+} from '@/lib/offline/queryPersistence'
 
 vi.mock('@/lib/offline/queryPersistence', () => ({
   restoreQueries: vi.fn<typeof restoreQueries>(async () => {}),
-  subscribeToQueries: vi.fn<typeof subscribeToQueries>(() => () => {})
+  subscribeToQueries: vi.fn<typeof subscribeToQueries>(() => () => {}),
+  setEnvironmentSource: vi.fn<typeof setEnvironmentSource>(),
+  setClearedElsewhereHandler: vi.fn<typeof setClearedElsewhereHandler>()
 }))
 
 const Restoring = () => <span>{useIsRestoring() ? 'restoring' : 'ready'}</span>
@@ -41,5 +48,16 @@ describe('PersistedQueryClientProvider', () => {
     expect(await screen.findByText('ready')).toBeInTheDocument()
     expect(restoreQueries).not.toHaveBeenCalled()
     expect(subscribeToQueries).toHaveBeenCalled()
+  })
+
+  it('stores data under the current environment and drops it when another tab clears it', async () => {
+    const client = new QueryClient()
+    client.setQueryData(['sites'], [])
+    renderProvider(client)
+    await screen.findByText('ready')
+
+    expect(vi.mocked(setEnvironmentSource).mock.calls[0]?.[0]()).toBe('live')
+    vi.mocked(setClearedElsewhereHandler).mock.calls[0]?.[0]()
+    expect(client.getQueryData(['sites'])).toBeUndefined()
   })
 })
