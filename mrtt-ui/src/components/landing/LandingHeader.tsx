@@ -82,7 +82,7 @@ function LandingHeader({ className, ...props }: LandingHeaderProps) {
         <LandingMenuItems
           onAboutClick={openAbout}
           onContactClick={openContact}
-          itemClassName='flex rounded px-2 py-1.5 text-md whitespace-nowrap capitalize text-white no-underline hover:bg-brand-800/5 hover:text-brand-hover min-[1025px]:text-[#0f2b3b]'
+          itemClassName='flex rounded px-2 py-1.5 text-md whitespace-nowrap capitalize text-white no-underline hover:bg-brand-800/5 hover:text-brand-hover min-[1025px]:text-navy'
         />
         <LanguagePicker />
       </nav>
@@ -96,7 +96,7 @@ function LandingHeader({ className, ...props }: LandingHeaderProps) {
         <span className='my-1 h-0.5 w-full rounded-xs bg-white' />
       </button>
       <Dialog open={isMenuOpen} onOpenChange={setIsMenuOpen}>
-        <DialogContent className='inset-0 top-0 left-0 h-full max-h-none w-full max-w-none translate-x-0 translate-y-0 rounded-none bg-[#009b93] pt-14'>
+        <DialogContent className='inset-0 top-0 left-0 h-full max-h-none w-full max-w-none translate-x-0 translate-y-0 rounded-none bg-brand-700 pt-14'>
           <DialogTitle className='sr-only'>Menu</DialogTitle>
           <nav aria-label='Main' className='flex flex-col items-start gap-2.5'>
             <LandingMenuItems

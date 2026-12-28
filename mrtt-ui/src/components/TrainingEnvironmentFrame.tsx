@@ -21,7 +21,10 @@ function TrainingEnvironmentFrame({ children, className, ...props }: ComponentPr
 
   return (
     <div
-      className={cn('fixed inset-0 flex flex-col items-center gap-2 bg-[#d7d367] p-2', className)}
+      className={cn(
+        'fixed inset-0 flex flex-col items-center gap-2 bg-training-300 p-2',
+        className
+      )}
       {...props}>
       <Popover>
         <PopoverTrigger className='flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-[13px] font-bold text-black/85 uppercase'>

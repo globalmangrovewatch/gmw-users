@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn'
 
 /** Classes of a question label: bold, over a teal rule. */
 const formQuestionLabelClassName =
-  'mb-2 block border-b border-[#009b93] bg-inherit py-3.75 text-base font-bold text-text'
+  'mb-2 block border-b border-brand-700 bg-inherit py-3.75 text-base font-bold text-text'
 
 /** Classes of a question label that sticks under the header and section nav while its question scrolls. */
 const stickyFormLabelClassName = cn(

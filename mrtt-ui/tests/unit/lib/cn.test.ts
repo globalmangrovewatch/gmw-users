@@ -12,7 +12,7 @@ describe('cn', () => {
 
   it('treats the custom text sizes as font sizes, not colours', () => {
     expect(cn('text-md', 'text-error')).toBe('text-md text-error')
-    expect(cn('text-2xs', 'text-[#333333D9]')).toBe('text-2xs text-[#333333D9]')
+    expect(cn('text-2xs', 'text-text-muted')).toBe('text-2xs text-text-muted')
     expect(cn('text-md', 'text-sm')).toBe('text-sm')
   })
 })

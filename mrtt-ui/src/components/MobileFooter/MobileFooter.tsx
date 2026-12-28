@@ -26,7 +26,7 @@ function MobileFooter({ className, ...props }: Omit<ComponentProps<'footer'>, 'c
   return (
     <footer
       className={cn(
-        'fixed bottom-0 z-2 flex w-full justify-around border-t border-[#009b93] bg-white py-0.5 uppercase min-[599px]:sticky min-[599px]:top-header min-[599px]:bottom-auto min-[599px]:col-start-1 min-[599px]:row-start-1 min-[599px]:mt-header min-[599px]:h-[calc(100cqh-var(--spacing-header))] min-[599px]:w-auto min-[599px]:min-w-nav min-[599px]:flex-col min-[599px]:justify-between min-[599px]:border-t-0 min-[599px]:border-r min-[599px]:py-2',
+        'fixed bottom-0 z-2 flex w-full justify-around border-t border-brand-700 bg-white py-0.5 uppercase min-[599px]:sticky min-[599px]:top-header min-[599px]:bottom-auto min-[599px]:col-start-1 min-[599px]:row-start-1 min-[599px]:mt-header min-[599px]:h-[calc(100cqh-var(--spacing-header))] min-[599px]:w-auto min-[599px]:min-w-nav min-[599px]:flex-col min-[599px]:justify-between min-[599px]:border-t-0 min-[599px]:border-r min-[599px]:py-2',
         className
       )}
       {...props}>
@@ -40,7 +40,7 @@ function MobileFooter({ className, ...props }: Omit<ComponentProps<'footer'>, 'c
               aria-current={isActive ? 'page' : undefined}
               className={cn(
                 'flex flex-col items-center no-underline hover:text-brand-hover min-[599px]:flex-row min-[599px]:gap-2.5 min-[599px]:px-2.5 min-[599px]:py-1.25',
-                isActive ? 'text-[#009b93]' : 'text-text'
+                isActive ? 'text-brand-700' : 'text-text'
               )}>
               <Icon className='size-6 shrink-0' aria-hidden='true' />
               <span>{label}</span>

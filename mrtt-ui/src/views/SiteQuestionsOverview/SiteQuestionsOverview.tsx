@@ -113,7 +113,7 @@ function SiteOverview() {
         <div className='flex flex-col'>
           <ItemTitle render={<h2 />}>{site?.site_name}</ItemTitle>
           <ItemSubTitle>{landscape?.landscape_name}</ItemSubTitle>
-          <p className='m-0 text-sm text-[#333333D9]'>{pageLanguage.getSiteId(siteId)}</p>
+          <p className='m-0 text-sm text-text-muted'>{pageLanguage.getSiteId(siteId)}</p>
         </div>
         <ButtonContainer>
           <DownloadDataMenu label={pageLanguage.downloadSiteData} onSelect={handleDownload} />
