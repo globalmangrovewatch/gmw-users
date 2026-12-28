@@ -14,7 +14,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: cn('bg-brand-800 text-white hover:bg-[#005d58]', containedShadow),
+        default: cn('bg-brand-800 text-white hover:bg-brand-850', containedShadow),
         destructive: cn('bg-danger text-white hover:bg-danger/90', containedShadow),
         outline:
           'border-brand-800/50 bg-transparent text-brand-800 hover:border-brand-800 hover:bg-brand-800/4',

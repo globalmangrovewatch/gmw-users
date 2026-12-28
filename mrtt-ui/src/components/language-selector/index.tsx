@@ -33,7 +33,7 @@ function LanguagePicker({ className, ...triggerProps }: LanguagePickerProps) {
       }}>
       <SelectTrigger
         aria-label='Language'
-        className={cn('min-w-40 rounded border-black/25 bg-white text-[#009b93]', className)}
+        className={cn('min-w-40 rounded border-black/25 bg-white text-brand-700', className)}
         {...triggerProps}>
         <SelectValue />
       </SelectTrigger>
@@ -43,7 +43,7 @@ function LanguagePicker({ className, ...triggerProps }: LanguagePickerProps) {
             key={lang.code}
             value={lang.code}
             data-testid={`${lang.code}-option`}
-            className='text-[#009b93] data-highlighted:bg-[#009b93] data-highlighted:text-white'>
+            className='text-brand-700 data-highlighted:bg-brand-700 data-highlighted:text-white'>
             {lang.name}
           </SelectItem>
         ))}

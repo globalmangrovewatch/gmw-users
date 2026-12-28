@@ -23,7 +23,7 @@ function SectionTitle({ className, ...props }: ComponentProps<'h3'>) {
   return (
     <h3
       className={cn(
-        'border-b border-[#009b93] py-3.75 text-base leading-[23px] font-bold text-text',
+        'border-b border-brand-700 py-3.75 text-base leading-[23px] font-bold text-text',
         className
       )}
       {...props}
@@ -96,9 +96,9 @@ function TrainingEnvironmentDialog({ isOpen, setIsOpen }: TrainingEnvironmentDia
             ) : isTraining ? (
               <DialogDescription
                 render={<div />}
-                className='flex gap-3 rounded-xl border border-[#b5b03a] bg-[#d7d367]/30 p-3 text-sm leading-[20.02px] text-text'>
+                className='flex gap-3 rounded-xl border border-training-500 bg-training-300/30 p-3 text-sm leading-[20.02px] text-text'>
                 <LuTriangleAlert
-                  className='mt-0.5 size-5 shrink-0 text-[#8a861f]'
+                  className='mt-0.5 size-5 shrink-0 text-training-700'
                   aria-hidden='true'
                 />
                 <span className='flex flex-col gap-1'>

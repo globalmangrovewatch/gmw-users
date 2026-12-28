@@ -74,7 +74,7 @@ function Calendar({
           defaults.day_button
         ),
         selected: cn(
-          '[&>button]:bg-brand-800 [&>button]:font-medium [&>button]:text-white [&>button]:hover:bg-[#005d58]',
+          '[&>button]:bg-brand-800 [&>button]:font-medium [&>button]:text-white [&>button]:hover:bg-brand-850',
           defaults.selected
         ),
         range_start: cn('rounded-l-full bg-brand-100', defaults.range_start),

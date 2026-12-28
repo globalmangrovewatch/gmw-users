@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn'
 
 /*
  * Text pieces, ported from the old emotion typography with the same sizes: 5px → my-1.25,
- * 15px → text-md, 30px → text-3xl; the old "slub" grey is #333333D9.
+ * 15px → text-md, 30px → text-3xl; the old "slub" grey is text-text-muted.
  */
 
 function ErrorText({ className, ...props }: ComponentProps<'span'>) {
@@ -76,7 +76,7 @@ function PageSubtitle({ className, ...props }: ComponentProps<'h2'>) {
 function ItemSubTitle({ className, ...props }: ComponentProps<'p'>) {
   return (
     <p
-      className={cn('m-0 text-md font-bold tracking-[1px] text-[#333333D9] uppercase', className)}
+      className={cn('m-0 text-md font-bold tracking-[1px] text-text-muted uppercase', className)}
       {...props}
     />
   )

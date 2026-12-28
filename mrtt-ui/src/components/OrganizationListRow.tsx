@@ -39,7 +39,7 @@ function OrganizationListRow({
           </span>
         ) : null}
         {adminNames.length ? (
-          <span className='text-sm leading-5 text-[#606060]'>{adminNames.join(' | ')}</span>
+          <span className='text-sm leading-5 text-grey-600'>{adminNames.join(' | ')}</span>
         ) : null}
       </div>
       <button

@@ -27,13 +27,18 @@
   --color-brand-100: #f3f5f5;
   --color-brand-400: #00c5bd;
   --color-brand-600: #00afa7;
+  --color-brand-700: #009b93; /* the old primary: borders, links, active nav */
   --color-brand-800: #00857f;
+  --color-brand-850: #005d58; /* contained buttons on hover */
   --color-brand-900: #003c39;
   --color-brand-hover: #00c6bd;
   --color-secondary: #02b1a8;
 
   --color-text: #000000d9;
+  --color-text-muted: #333333d9; /* the old "slub" grey: subtitles, cards */
+  --color-navy: #0f2b3b; /* header links on desktop */
   --color-grey-400: #939393;
+  --color-grey-600: #606060;
   --color-grey-dark: #2e3333;
   --color-green-light: #afc4c3;
   --color-row-even: #e6e6e6;
@@ -42,6 +47,21 @@
   --color-page: #fafafa;
   --color-danger: #b20000;
   --color-error: #d00000;
+
+  /* Error alert (the old MUI outlined alert). */
+  --color-alert-400: #ef5350;
+  --color-alert-900: #5f2120;
+
+  /* Training environment: frame and notice. */
+  --color-training-300: #d7d367;
+  --color-training-500: #b5b03a;
+  --color-training-700: #8a861f;
+
+  /* Toast icons. */
+  --color-toast-success: #07bc0c;
+  --color-toast-info: #3498db;
+  --color-toast-warning: #f1c40f;
+  --color-toast-error: #e74c3c;
 
   /* px values from the old emotion/MUI theme, at the 16px root. */
   --text-2xs: 0.625rem; /* 10px */

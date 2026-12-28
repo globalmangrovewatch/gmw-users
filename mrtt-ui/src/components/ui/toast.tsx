@@ -7,10 +7,10 @@ import { Toaster as Sonner, toast, type ToasterProps } from 'sonner'
 
 // Filled icons in react-toastify's colours, the toasts the app showed before sonner.
 const icons: ToasterProps['icons'] = {
-  success: <MdCheckCircle className='size-5 shrink-0 text-[#07bc0c]' aria-hidden='true' />,
-  info: <MdInfo className='size-5 shrink-0 text-[#3498db]' aria-hidden='true' />,
-  warning: <MdWarning className='size-5 shrink-0 text-[#f1c40f]' aria-hidden='true' />,
-  error: <MdError className='size-5 shrink-0 text-[#e74c3c]' aria-hidden='true' />,
+  success: <MdCheckCircle className='size-5 shrink-0 text-toast-success' aria-hidden='true' />,
+  info: <MdInfo className='size-5 shrink-0 text-toast-info' aria-hidden='true' />,
+  warning: <MdWarning className='size-5 shrink-0 text-toast-warning' aria-hidden='true' />,
+  error: <MdError className='size-5 shrink-0 text-toast-error' aria-hidden='true' />,
   loading: (
     <LuLoaderCircle className='size-5 shrink-0 animate-spin text-brand-800' aria-hidden='true' />
   ),

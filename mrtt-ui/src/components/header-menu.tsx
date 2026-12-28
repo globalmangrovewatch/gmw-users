@@ -15,7 +15,7 @@ import language from '@/language'
 import { cn } from '@/lib/cn'
 
 const itemClassName =
-  'flex items-start rounded-sm px-1 text-[15px] font-normal capitalize text-text no-underline transition-colors hover:bg-brand-800/5 hover:text-brand-hover min-[1025px]:text-[#0f2b3b]'
+  'flex items-start rounded-sm px-1 text-[15px] font-normal capitalize text-text no-underline transition-colors hover:bg-brand-800/5 hover:text-brand-hover min-[1025px]:text-navy'
 
 /** The header's menu: contact form, user guide, language and logout. */
 /** Props go to the menu's popup. */
