@@ -23,4 +23,14 @@ describe('parseSiteRoute', () => {
       expect(parseSiteRoute(pathname)).toEqual({})
     }
   )
+
+  // Ids end up in API paths, so anything but an id is refused instead of reaching the API.
+  it.each([
+    ['/sites/..%2Fusers/overview', {}],
+    ['/sites/42%2F..%2F7/overview', {}],
+    ['/sites/42/form/ecological-status-and-outcomes/..%2F..%2Fusers', { siteId: '42' }],
+    ['/sites/%E0%A4%A/overview', {}]
+  ])('refuses ids that are not ids in %s', (pathname, expected) => {
+    expect(parseSiteRoute(pathname)).toEqual(expected)
+  })
 })

@@ -4,9 +4,9 @@
 // Built by `serwist build` after `next build` (serwist.config.mjs), into public/sw.js.
 import { defaultCache } from '@serwist/next/worker'
 import type { PrecacheEntry, SerwistGlobalConfig } from 'serwist'
-import { Serwist } from 'serwist'
+import { NetworkOnly, Serwist } from 'serwist'
 
-import { handlePageRequest, isPageRequest } from './lib/offline/pageCache'
+import { handlePageRequest, isNeverCachedRequest, isPageRequest } from './lib/offline/pageCache'
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -26,6 +26,11 @@ const serwist = new Serwist({
   skipWaiting: false,
   clientsClaim: true,
   runtimeCaching: [
+    // First, so no rule below (defaultCache keeps API and cross-origin responses) can cache them.
+    {
+      matcher: ({ request, url }) => isNeverCachedRequest(request, url, self.location.origin),
+      handler: new NetworkOnly()
+    },
     {
       matcher: ({ request, url }) => isPageRequest(request, url, self.location.origin),
       handler: async ({ request }) =>

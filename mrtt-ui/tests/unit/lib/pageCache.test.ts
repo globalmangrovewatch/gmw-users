@@ -1,5 +1,10 @@
 // @vitest-environment node
-import { handlePageRequest, isPageRequest, pageTemplateFor } from '@/lib/offline/pageCache'
+import {
+  handlePageRequest,
+  isNeverCachedRequest,
+  isPageRequest,
+  pageTemplateFor
+} from '@/lib/offline/pageCache'
 
 const ORIGIN = 'https://mrtt.test'
 
@@ -66,6 +71,29 @@ describe('isPageRequest', () => {
     ['another origin', new Request('https://api.test/sites/42')]
   ])('leaves %s alone', (_, req) => {
     expect(isPageRequest(req, new URL(req.url), ORIGIN)).toBe(false)
+  })
+})
+
+describe('isNeverCachedRequest', () => {
+  // API responses belong to whoever is signed in; the service worker cache is shared by every
+  // user of the device and survives logout.
+  it.each([
+    [
+      'an MRTT API call',
+      new Request('https://api.test/sites/42', { headers: { Authorization: 'Bearer t' } })
+    ],
+    ['another origin', new Request('https://gmw.test/api/auth/session')],
+    ['an app API route', request('/api/planet/months/basemap')],
+    ['a request with a token', request('/sites', { headers: { Authorization: 'Bearer t' } })]
+  ])('bypasses the cache for %s', (_, req) => {
+    expect(isNeverCachedRequest(req, new URL(req.url), ORIGIN)).toBe(true)
+  })
+
+  it.each([
+    ['a build asset', request('/_next/static/chunks/main.js')],
+    ['a page', request('/sites/42/overview')]
+  ])('may cache %s', (_, req) => {
+    expect(isNeverCachedRequest(req, new URL(req.url), ORIGIN)).toBe(false)
   })
 })
 

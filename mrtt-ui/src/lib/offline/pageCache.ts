@@ -35,6 +35,19 @@ export function isPageRequest(request: Request, url: URL, origin: string) {
   )
 }
 
+/**
+ * Requests the service worker must never cache: API responses belong to whoever is signed in,
+ * and its caches are shared by every user of the device and survive logout. That covers other
+ * origins (the MRTT API, the GMW session), the app's own API routes and anything sent with a token.
+ */
+export function isNeverCachedRequest(request: Request, url: URL, origin: string) {
+  return (
+    url.origin !== origin ||
+    url.pathname.startsWith('/api/') ||
+    request.headers.has('Authorization')
+  )
+}
+
 type PageCache = Pick<Cache, 'match' | 'put'>
 
 type HandlePageOptions = {
