@@ -708,6 +708,7 @@ describe('SiteQuestionsOverview', () => {
     renderView(<SiteQuestionsOverview />)
 
     expect(await screen.findByText('Delta')).toBeInTheDocument()
+    expect(screen.getByText('Site ID: 9')).toBeInTheDocument()
     const { formName } = language.pages.siteQuestionsOverview
     expect(screen.getByRole('link', { name: formName.costs })).toHaveAttribute(
       'href',
