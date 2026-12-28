@@ -408,6 +408,35 @@ describe('AuthProvider logout and GMW session', () => {
     expect(logoutPending).toBe(false)
   })
 
+  it.each([
+    [true, false],
+    [false, true]
+  ])(
+    'with the GMW session replaced = %s on sign-in, the pending logout stays = %s',
+    async (gmwSessionReplaced, stillPending) => {
+      logoutPending = true
+      const SignIn = () => {
+        const { isChecking, login } = useAuth()
+        if (isChecking) return <span>checking</span>
+        return (
+          <button
+            onClick={() => login('jwt', { email: 'maria@example.com' }, { gmwSessionReplaced })}>
+            sign in
+          </button>
+        )
+      }
+      vi.mocked(ssoLogout).mockResolvedValue(false)
+      render(
+        <AuthProvider>
+          <SignIn />
+        </AuthProvider>
+      )
+      fireEvent.click(await screen.findByText('sign in'))
+
+      await waitFor(() => expect(logoutPending).toBe(stillPending))
+    }
+  )
+
   it('stays logged out when the user logs out while reconnecting', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     vi.mocked(readProfile).mockResolvedValue({

@@ -71,12 +71,12 @@ function LoginForm({ isUserNew = false }: LoginFormProps) {
     signInMutation.mutate(formData, {
       onSuccess: async (data) => {
         if (!data?.token) return
-        await syncSession(data.token)
-        login(data.token, {
-          email: formData.email,
-          name: data.username,
-          organization: data.organization
-        })
+        const gmwSessionReplaced = await syncSession(data.token)
+        login(
+          data.token,
+          { email: formData.email, name: data.username, organization: data.organization },
+          { gmwSessionReplaced }
+        )
         router.push('/sites')
       },
       onError: (error) => {

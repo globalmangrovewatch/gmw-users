@@ -24,6 +24,15 @@ import {
 
 export type AuthUser = SSOUser
 
+type SignInOptions = {
+  /**
+   * The GMW session now belongs to this user: they signed in through GMW, or the GMW session
+   * was opened for their token. Only then is a pending logout of the previous GMW session
+   * dropped; otherwise it is still ended before the next silent SSO check.
+   */
+  gmwSessionReplaced?: boolean
+}
+
 type AuthContextValue = {
   token: string | null
   currentUser: AuthUser | null
@@ -31,7 +40,7 @@ type AuthContextValue = {
   /** Signed in offline from the profile stored on this device, without a token. */
   isOfflineSession: boolean
   isChecking: boolean
-  login: (token: string, user?: AuthUser | null) => void
+  login: (token: string, user?: AuthUser | null, options?: SignInOptions) => void
   logout: () => void
 }
 
@@ -68,23 +77,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // still has their saves that were not sent yet.
   const cacheOwnerRef = useRef<string | null>(null)
 
-  const applySession = useCallback((nextToken: string, nextUser?: AuthUser | null) => {
-    sessionEpochRef.current += 1
-    // Cached API data belongs to whoever was signed in. It is dropped when someone else signs
-    // in, so they never see the previous user's sites and answers, and kept for the same user.
-    if (!nextUser || nextUser.email !== cacheOwnerRef.current) getQueryClient().clear()
-    cacheOwnerRef.current = nextUser?.email ?? null
-    setAuthToken(nextToken)
-    setTokenState(nextToken)
-    setCurrentUser(nextUser ?? null)
-    setIsOfflineSession(false)
-    // The profile (never the token) lets the next offline start sign in.
-    void (nextUser ? saveProfile(nextUser) : clearProfile())
-    // Signing in replaces any logout still pending.
-    void clearLogoutPending()
-    // Requests held until there was a token can be sent now.
-    setWaitingForSession(false)
-  }, [])
+  const applySession = useCallback(
+    (
+      nextToken: string,
+      nextUser?: AuthUser | null,
+      { gmwSessionReplaced = false }: SignInOptions = {}
+    ) => {
+      sessionEpochRef.current += 1
+      // Cached API data belongs to whoever was signed in. It is dropped when someone else signs
+      // in, so they never see the previous user's sites and answers, and kept for the same user.
+      if (!nextUser || nextUser.email !== cacheOwnerRef.current) getQueryClient().clear()
+      cacheOwnerRef.current = nextUser?.email ?? null
+      setAuthToken(nextToken)
+      setTokenState(nextToken)
+      setCurrentUser(nextUser ?? null)
+      setIsOfflineSession(false)
+      // The profile (never the token) lets the next offline start sign in.
+      void (nextUser ? saveProfile(nextUser) : clearProfile())
+      if (gmwSessionReplaced) void clearLogoutPending()
+      // Requests held until there was a token can be sent now.
+      setWaitingForSession(false)
+    },
+    []
+  )
 
   // Logging out, or the API rejecting the token: forget everything about this user.
   const clearSession = useCallback(() => {
@@ -140,7 +155,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const tryExchange = async (code: string) => {
       try {
         const data = await exchangeCode(code)
-        if (sessionEpochRef.current === epoch) applySession(data.token, data.user)
+        if (sessionEpochRef.current === epoch) {
+          applySession(data.token, data.user, { gmwSessionReplaced: true })
+        }
       } catch (error) {
         console.warn('SSO code exchange failed', error)
       }
@@ -194,7 +211,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const data = code ? await exchangeCode(code) : null
         // The user logged out (or signed in another way) while this was waiting.
         if (sessionEpochRef.current !== epoch) return
-        if (data) applySession(data.token, data.user)
+        if (data) applySession(data.token, data.user, { gmwSessionReplaced: true })
         else endOfflineSession()
       } catch (error) {
         console.warn('Signing back in after reconnecting failed', error)
