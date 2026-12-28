@@ -1,4 +1,4 @@
-// TEMPORARY (GMW-1247): species for the countries in question 1.2 that the GMW API has no species
+// TEMPORARY: species for the countries in question 1.2 that the GMW API has no species
 // for yet. Mangrove species come from the API (`GET /species`); these lists are only used when the
 // API returns none for a country. They come from the 2022 list the MRTT used to ship. Delete this
 // file once the client has added these countries to the API.
