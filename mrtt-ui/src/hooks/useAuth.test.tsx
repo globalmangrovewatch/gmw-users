@@ -1,17 +1,26 @@
 import '@testing-library/jest-dom'
 import { StrictMode } from 'react'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { onlineManager } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { AuthProvider, useAuth } from './useAuth'
 import { exchangeCode, readAndStripCode, silentSsoCheck } from '@/hooks/sso'
 import { api } from '@/lib/api'
+import { clearProfile, readProfile, saveProfile } from '@/lib/auth/storedProfile'
 import { getAuthToken, setAuthToken } from '@/lib/auth/token'
+import { setWaitingForSession } from '@/lib/offline/connection'
 import { getQueryClient } from '@/lib/queryClient'
 
 vi.mock('@/hooks/sso', () => ({
   exchangeCode: vi.fn<typeof exchangeCode>(),
   readAndStripCode: vi.fn<typeof readAndStripCode>(),
   silentSsoCheck: vi.fn<typeof silentSsoCheck>()
+}))
+
+vi.mock('@/lib/auth/storedProfile', () => ({
+  readProfile: vi.fn<typeof readProfile>(async () => null),
+  saveProfile: vi.fn<typeof saveProfile>(async () => {}),
+  clearProfile: vi.fn<typeof clearProfile>(async () => {})
 }))
 
 const AuthStatus = () => {
@@ -128,5 +137,169 @@ describe('AuthProvider session changes', () => {
     vi.unstubAllGlobals()
 
     expect(getAuthToken()).toBeNull()
+  })
+})
+
+describe('AuthProvider stored profile', () => {
+  beforeEach(() => {
+    vi.mocked(readAndStripCode).mockReturnValue(null)
+    vi.mocked(silentSsoCheck).mockResolvedValue(null)
+  })
+
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  const LoginLogout = () => {
+    const { isChecking, login, logout } = useAuth()
+    if (isChecking) return <span>checking</span>
+    return (
+      <>
+        <button onClick={() => login('jwt', { email: 'maria@example.com', name: 'María' })}>
+          log in
+        </button>
+        <button onClick={logout}>log out</button>
+      </>
+    )
+  }
+
+  it('stores the profile, never the token, on sign-in', async () => {
+    render(
+      <AuthProvider>
+        <LoginLogout />
+      </AuthProvider>
+    )
+    fireEvent.click(await screen.findByText('log in'))
+
+    expect(saveProfile).toHaveBeenCalledWith({ email: 'maria@example.com', name: 'María' })
+    expect(JSON.stringify(vi.mocked(saveProfile).mock.calls)).not.toContain('jwt')
+  })
+
+  it('clears the stored profile on logout', async () => {
+    render(
+      <AuthProvider>
+        <LoginLogout />
+      </AuthProvider>
+    )
+    fireEvent.click(await screen.findByText('log out'))
+
+    expect(clearProfile).toHaveBeenCalled()
+  })
+})
+
+describe('AuthProvider offline', () => {
+  const profile = { user: { email: 'maria@example.com' }, signedInAt: Date.now() }
+
+  const setNetwork = (online: boolean) => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(online)
+    window.dispatchEvent(new Event(online ? 'online' : 'offline'))
+  }
+
+  const OfflineStatus = () => {
+    const { isChecking, isLoggedIn, isOfflineSession, currentUser, login } = useAuth()
+    if (isChecking) return <span>checking</span>
+    return (
+      <>
+        <span>
+          {isLoggedIn ? `logged in as ${currentUser?.email}` : 'logged out'}
+          {isOfflineSession && ' (offline)'}
+        </span>
+        <button onClick={() => login('password-jwt', { email: 'maria@example.com' })}>
+          log in as maria
+        </button>
+        <button onClick={() => login('other-jwt', { email: 'other@example.com' })}>
+          log in as other
+        </button>
+      </>
+    )
+  }
+
+  const renderOffline = () =>
+    render(
+      <AuthProvider>
+        <OfflineStatus />
+      </AuthProvider>
+    )
+
+  beforeEach(() => {
+    setAuthToken(null)
+    getQueryClient().clear()
+    vi.mocked(readAndStripCode).mockReturnValue(null)
+    vi.mocked(silentSsoCheck).mockResolvedValue(null)
+    vi.mocked(readProfile).mockResolvedValue(profile)
+    setNetwork(false)
+  })
+
+  afterEach(() => {
+    setWaitingForSession(false)
+    setNetwork(true)
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
+  })
+
+  it('starts signed in from the stored profile, without a token or an SSO check', async () => {
+    renderOffline()
+
+    expect(await screen.findByText('logged in as maria@example.com (offline)')).toBeInTheDocument()
+    expect(silentSsoCheck).not.toHaveBeenCalled()
+    expect(getAuthToken()).toBeNull()
+    // No requests go out until there is a token.
+    expect(onlineManager.isOnline()).toBe(false)
+  })
+
+  it('stays signed out offline without a stored profile', async () => {
+    vi.mocked(readProfile).mockResolvedValue(null)
+    renderOffline()
+
+    expect(await screen.findByText('logged out')).toBeInTheDocument()
+    expect(silentSsoCheck).not.toHaveBeenCalled()
+  })
+
+  it('signs back in with silent SSO when the connection returns, keeping cached data', async () => {
+    getQueryClient().setQueryData(['sites'], [{ id: 1 }])
+    renderOffline()
+    await screen.findByText('logged in as maria@example.com (offline)')
+
+    vi.mocked(silentSsoCheck).mockResolvedValue('sso-code')
+    vi.mocked(exchangeCode).mockResolvedValue({
+      token: 'jwt',
+      user: { email: 'maria@example.com' }
+    })
+    act(() => setNetwork(true))
+
+    expect(await screen.findByText('logged in as maria@example.com')).toBeInTheDocument()
+    expect(getAuthToken()).toBe('jwt')
+    expect(getQueryClient().getQueryData(['sites'])).toEqual([{ id: 1 }])
+    expect(onlineManager.isOnline()).toBe(true)
+  })
+
+  it('shows the login form when silent SSO fails after reconnecting, keeping data and holding requests', async () => {
+    getQueryClient().setQueryData(['sites'], [{ id: 1 }])
+    renderOffline()
+    await screen.findByText('logged in as maria@example.com (offline)')
+
+    act(() => setNetwork(true))
+
+    expect(await screen.findByText('logged out')).toBeInTheDocument()
+    expect(getQueryClient().getQueryData(['sites'])).toEqual([{ id: 1 }])
+    expect(clearProfile).not.toHaveBeenCalled()
+    expect(onlineManager.isOnline()).toBe(false)
+
+    // The same user signing in again gets their data back and requests go out.
+    fireEvent.click(screen.getByText('log in as maria'))
+    expect(getQueryClient().getQueryData(['sites'])).toEqual([{ id: 1 }])
+    expect(onlineManager.isOnline()).toBe(true)
+  })
+
+  it('drops the cached data when someone else signs in after reconnecting', async () => {
+    getQueryClient().setQueryData(['sites'], [{ id: 1 }])
+    renderOffline()
+    await screen.findByText('logged in as maria@example.com (offline)')
+    act(() => setNetwork(true))
+    await screen.findByText('logged out')
+
+    fireEvent.click(screen.getByText('log in as other'))
+
+    await waitFor(() => expect(getQueryClient().getQueryData(['sites'])).toBeUndefined())
   })
 })

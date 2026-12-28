@@ -10,6 +10,7 @@ import { setLoadedValue } from '@/library/question-mapped-form/loadedValues'
 
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
 import { api } from '@/lib/api'
+import { SAVE_SECTION_MUTATION_KEY } from '@/lib/offline/syncStatus'
 import { siteKeys, siteQueries } from '@/queries/sites'
 import type { RegistrationFormValues } from '@/forms/schemas'
 import type { MonitoringForm, RegistrationAnswer } from '@/types/api'
@@ -139,7 +140,7 @@ export function useSaveRegistrationSection<
   } satisfies Record<SectionTarget, string>
 
   const mutation = useMutation<unknown, Error, MutationPayload>({
-    mutationKey: ['save-registration-section', siteId, section],
+    mutationKey: [SAVE_SECTION_MUTATION_KEY, siteId, section],
     mutationFn: async (formData) => {
       if (!siteId) throw new Error('Missing siteId')
 

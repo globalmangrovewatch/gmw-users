@@ -18,6 +18,9 @@ type SignInError = {
 
 export function useSignInMutation() {
   return useMutation<SignInResponse, ApiError<SignInError>, SignInInput>({
+    // Signing in needs no token, so it is never held back while the app waits for a session
+    // (see setWaitingForSession). Offline it fails straight away, as before.
+    networkMode: 'always',
     mutationFn: (input) => authApi.post<SignInResponse>('/users/sign_in', { user: input })
   })
 }
