@@ -13,7 +13,8 @@ import { clearLogoutPending, isLogoutPending, markLogoutPending } from '@/lib/au
 import { clearProfile, readProfile, saveProfile } from '@/lib/auth/storedProfile'
 import { setAuthToken } from '@/lib/auth/token'
 import { isNetworkOnline, setWaitingForSession, subscribeNetwork } from '@/lib/offline/connection'
-import { getQueryClient } from '@/lib/queryClient'
+import { requestPersistentStorage, setCacheOwner } from '@/lib/offline/queryPersistence'
+import { clearQueryCache } from '@/lib/queryClient'
 import {
   exchangeCode,
   readAndStripCode,
@@ -86,8 +87,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       sessionChangeCountRef.current += 1
       // Cached API data belongs to whoever was signed in. It is dropped when someone else signs
       // in, so they never see the previous user's sites and answers, and kept for the same user.
-      if (!nextUser || nextUser.email !== cacheOwnerRef.current) getQueryClient().clear()
+      if (!nextUser || nextUser.email !== cacheOwnerRef.current) clearQueryCache()
       cacheOwnerRef.current = nextUser?.email ?? null
+      setCacheOwner(cacheOwnerRef.current)
       setAuthToken(nextToken)
       setTokenState(nextToken)
       setCurrentUser(nextUser ?? null)
@@ -97,6 +99,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (gmwSessionReplaced) void clearLogoutPending()
       // Requests held until there was a token can be sent now.
       setWaitingForSession(false)
+      requestPersistentStorage()
     },
     []
   )
@@ -104,8 +107,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Logging out, or the API rejecting the token: forget everything about this user.
   const clearSession = useCallback(() => {
     sessionChangeCountRef.current += 1
-    getQueryClient().clear()
+    clearQueryCache()
     cacheOwnerRef.current = null
+    setCacheOwner(null)
     setAuthToken(null)
     setTokenState(null)
     setCurrentUser(null)
@@ -118,9 +122,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // (they would fail without a token) until the connection returns and silent SSO gets one.
   const startOfflineSession = useCallback((user: AuthUser) => {
     cacheOwnerRef.current = user.email
+    setCacheOwner(user.email)
     setCurrentUser(user)
     setIsOfflineSession(true)
     setWaitingForSession(true)
+    requestPersistentStorage()
   }, [])
 
   // Back online, but silent SSO did not sign the user in: the protected routes send them to the

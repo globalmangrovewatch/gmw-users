@@ -1,11 +1,11 @@
 'use client'
 
 import { SerwistProvider } from '@serwist/next/react'
-import { QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
 import AppUpdatePrompt from '@/components/AppUpdatePrompt'
 import { NavigationBlockerProvider } from '@/components/NavigationBlocker/NavigationBlocker'
+import PersistedQueryClientProvider from '@/components/PersistedQueryClientProvider'
 import { Toaster } from '@/components/ui/toast'
 import { AuthProvider } from '@/hooks/useAuth'
 import { getQueryClient } from '@/lib/queryClient'
@@ -18,13 +18,13 @@ export default function Providers({ children }: { children: ReactNode }) {
       swUrl='/sw.js'
       disable={process.env.NODE_ENV === 'development'}
       reloadOnOnline={false}>
-      <QueryClientProvider client={queryClient}>
+      <PersistedQueryClientProvider client={queryClient}>
         <AuthProvider>
           <Toaster position='top-center' duration={5000} closeButton />
           <AppUpdatePrompt />
           <NavigationBlockerProvider>{children}</NavigationBlockerProvider>
         </AuthProvider>
-      </QueryClientProvider>
+      </PersistedQueryClientProvider>
     </SerwistProvider>
   )
 }

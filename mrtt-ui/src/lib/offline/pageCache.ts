@@ -20,7 +20,7 @@ export function pageTemplateFor(pathname: string): string | null {
   return `/${segments.slice(0, monitoringFormId ? 5 : 4).join('/')}`
 }
 
-const MONITORING_SECTIONS = [
+export const MONITORING_SECTIONS = [
   'ecological-status-and-outcomes',
   'management-status-and-effectiveness',
   'socioeconomic-and-governance-status'

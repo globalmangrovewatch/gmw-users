@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { env } from '@/lib/env'
-import { getQueryClient } from '@/lib/queryClient'
+import { clearQueryCache } from '@/lib/queryClient'
 
 // Training mode sends MRTT API requests to a separate training API instead of the real one, so
 // users can practise without touching real sites. It is remembered per browser.
@@ -41,7 +41,7 @@ export function setTrainingMode(next: boolean) {
     // Private mode or blocked storage: the choice lasts until reload.
   }
   // Cached sites, landscapes and organizations belong to the other environment.
-  getQueryClient().clear()
+  clearQueryCache()
   listeners.forEach((listener) => listener())
 }
 
