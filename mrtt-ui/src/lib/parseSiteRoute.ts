@@ -7,7 +7,7 @@ export type SiteRoute = { siteId?: string; monitoringFormId?: string }
 // `..%2Fusers`, `%252e%252e`, `42%3F`) is refused, including the new-site page `/sites/new`.
 // Site ids are numbers in the API.
 const SITE_ID = /^\d+$/
-// Monitoring form ids too, or `local-<uuid>` for a form created offline and not saved yet (GMW-1259).
+// Monitoring form ids too, or `local-<uuid>` for a form created offline and not saved yet.
 const MONITORING_FORM_ID =
   /^(\d+|local-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
 
