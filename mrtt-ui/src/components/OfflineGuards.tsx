@@ -63,7 +63,7 @@ function useHasCachedData(queryKey: QueryKey | null) {
 /**
  * The answers a form section starts from: the site's registration answers, or the opened
  * monitoring form's. A new monitoring form starts empty and needs none, nor does one created
- * offline (`local-` id, GMW-1259).
+ * offline (`local-` id).
  */
 export function answersKeyFor(pathname: string, siteId: string, monitoringFormId?: string) {
   const section = pathname.split('/').filter(Boolean)[3] ?? ''

@@ -33,7 +33,7 @@ import { SAVE_SECTION_MUTATION_KEY } from '@/lib/offline/syncStatus'
 const KEY = 'mrtt-query-cache'
 
 // Bump by hand only when the shape of the stored data changes; a different buster drops what is
-// stored. Never per deploy: saves waiting to sync are stored here too (GMW-1259).
+// stored. Never per deploy: saves waiting to sync are stored here too.
 export const CACHE_BUSTER = '1'
 
 // Data older than this is not restored.
