@@ -12,7 +12,7 @@ import TransifexLiveInit from './TransifexLiveInit'
 export const metadata: Metadata = {
   title: 'Global Mangrove Watch',
   description: 'Global Mangrove Watch',
-  icons: { icon: '/favicon.ico', apple: '/favicon.ico' },
+  icons: { icon: '/favicon.ico', apple: '/icons/apple-touch-icon.png' },
   manifest: '/manifest.json'
 }
 
