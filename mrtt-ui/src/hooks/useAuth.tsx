@@ -70,9 +70,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isChecking, setIsChecking] = useState(true)
   const bootstrappedRef = useRef(false)
   const reconnectingRef = useRef(false)
-  // Bumped whenever a session starts or ends. A sign-in that was waiting on SSO is dropped if
-  // the session changed meanwhile, so logging out during it is never undone.
-  const sessionEpochRef = useRef(0)
+  // Counts every time a session starts or ends. A sign-in that was waiting on SSO is dropped if
+  // the count changed meanwhile, so logging out during it is never undone.
+  const sessionChangeCountRef = useRef(0)
   // The email of the user whose data the query cache holds. It survives a session that ends
   // without logging out (silent SSO failing after reconnecting), so that user signing back in
   // still has their saves that were not sent yet.
@@ -84,7 +84,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       nextUser?: AuthUser | null,
       { gmwSessionReplaced = false }: SignInOptions = {}
     ) => {
-      sessionEpochRef.current += 1
+      sessionChangeCountRef.current += 1
       // Cached API data belongs to whoever was signed in. It is dropped when someone else signs
       // in, so they never see the previous user's sites and answers, and kept for the same user.
       if (!nextUser || nextUser.email !== cacheOwnerRef.current) clearQueryCache()
@@ -106,7 +106,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Logging out, or the API rejecting the token: forget everything about this user.
   const clearSession = useCallback(() => {
-    sessionEpochRef.current += 1
+    sessionChangeCountRef.current += 1
     clearQueryCache()
     cacheOwnerRef.current = null
     setCacheOwner(null)
@@ -157,11 +157,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (bootstrappedRef.current) return
     bootstrappedRef.current = true
 
-    const epoch = sessionEpochRef.current
+    const changeCountAtStart = sessionChangeCountRef.current
     const tryExchange = async (code: string) => {
       try {
         const data = await exchangeCode(code)
-        if (sessionEpochRef.current === epoch) {
+        if (sessionChangeCountRef.current === changeCountAtStart) {
           applySession(data.token, data.user, { gmwSessionReplaced: true })
         }
       } catch (error) {
@@ -211,17 +211,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const reconnect = async () => {
       if (reconnectingRef.current || !isNetworkOnline()) return
       reconnectingRef.current = true
-      const epoch = sessionEpochRef.current
+      const changeCountAtStart = sessionChangeCountRef.current
       try {
         const code = (await finishPendingLogout()) ? await silentSsoCheck() : null
         const data = code ? await exchangeCode(code) : null
         // The user logged out (or signed in another way) while this was waiting.
-        if (sessionEpochRef.current !== epoch) return
+        if (sessionChangeCountRef.current !== changeCountAtStart) return
         if (data) applySession(data.token, data.user, { gmwSessionReplaced: true })
         else endOfflineSession()
       } catch (error) {
         console.warn('Signing back in after reconnecting failed', error)
-        if (sessionEpochRef.current === epoch) endOfflineSession()
+        if (sessionChangeCountRef.current === changeCountAtStart) endOfflineSession()
       } finally {
         reconnectingRef.current = false
       }
