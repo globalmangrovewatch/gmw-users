@@ -14,8 +14,8 @@ const { router, authApi, syncSession, login, toast } = vi.hoisted(() => ({
     replace: vi.fn<(href: string) => void>()
   },
   authApi: { post: vi.fn<(path: string, body?: unknown) => Promise<unknown>>() },
-  syncSession: vi.fn<(token: string) => Promise<void>>(),
-  login: vi.fn<(token: string, user?: unknown) => void>(),
+  syncSession: vi.fn<(token: string) => Promise<boolean>>(),
+  login: vi.fn<(token: string, user?: unknown, options?: unknown) => void>(),
   toast: { success: vi.fn<(message: string) => void>(), error: vi.fn<(message: string) => void>() }
 }))
 let auth = { isLoggedIn: false, isChecking: false, login }
@@ -55,7 +55,7 @@ describe('LoginForm', () => {
   it('signs in, syncs the GMW session and opens the sites', async () => {
     const user = userEvent.setup()
     authApi.post.mockResolvedValue({ token: 'jwt', username: 'Ana', organization: 'Org' })
-    syncSession.mockResolvedValue()
+    syncSession.mockResolvedValue(true)
     render(<LoginForm />, { wrapper: QueryWrapper })
 
     await user.type(screen.getByLabelText(loginLanguage.email), 'ana@example.org')
@@ -67,11 +67,26 @@ describe('LoginForm', () => {
       user: { email: 'ana@example.org', password: 'secret' }
     })
     expect(syncSession).toHaveBeenCalledWith('jwt')
-    expect(login).toHaveBeenCalledWith('jwt', {
-      email: 'ana@example.org',
-      name: 'Ana',
-      organization: 'Org'
-    })
+    expect(login).toHaveBeenCalledWith(
+      'jwt',
+      { email: 'ana@example.org', name: 'Ana', organization: 'Org' },
+      { gmwSessionReplaced: true }
+    )
+  })
+
+  it('says the GMW session was not replaced when syncing it fails', async () => {
+    const user = userEvent.setup()
+    authApi.post.mockResolvedValue({ token: 'jwt', username: 'Ana', organization: 'Org' })
+    syncSession.mockResolvedValue(false)
+    render(<LoginForm />, { wrapper: QueryWrapper })
+
+    await user.type(screen.getByLabelText(loginLanguage.email), 'ana@example.org')
+    await user.type(screen.getByLabelText(loginLanguage.password), 'secret')
+    await user.click(logInButton())
+
+    await waitFor(() =>
+      expect(login).toHaveBeenCalledWith('jwt', expect.anything(), { gmwSessionReplaced: false })
+    )
   })
 
   it('shows the API error when the credentials are wrong', async () => {

@@ -29,19 +29,25 @@ export function exchangeCode(code: string): Promise<SSOExchangeResponse> {
   return gmwApi.post<SSOExchangeResponse>('/api/auth/sso/exchange', { code })
 }
 
-export async function syncSession(token: string): Promise<void> {
+/** Opens the GMW session for this token. Resolves to whether it was opened. */
+export async function syncSession(token: string): Promise<boolean> {
   try {
     await gmwApi.post('/api/auth/sso/sync', { token })
+    return true
   } catch (error) {
     console.warn('SSO sync failed; user logged in locally only', error)
+    return false
   }
 }
 
-export async function ssoLogout(): Promise<void> {
+/** Ends the GMW session. Resolves to whether it was ended (false offline, for example). */
+export async function ssoLogout(): Promise<boolean> {
   try {
     await gmwApi.post('/api/auth/sso/logout', {})
+    return true
   } catch (error) {
     console.warn('SSO logout request failed', error)
+    return false
   }
 }
 

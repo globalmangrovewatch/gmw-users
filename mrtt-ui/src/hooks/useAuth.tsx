@@ -9,44 +9,133 @@ import {
   type ReactNode
 } from 'react'
 import { onUnauthorized } from '@/lib/api'
+import { clearLogoutPending, isLogoutPending, markLogoutPending } from '@/lib/auth/pendingLogout'
+import { clearProfile, readProfile, saveProfile } from '@/lib/auth/storedProfile'
 import { setAuthToken } from '@/lib/auth/token'
+import { isNetworkOnline, setWaitingForSession, subscribeNetwork } from '@/lib/offline/connection'
 import { getQueryClient } from '@/lib/queryClient'
-import { exchangeCode, readAndStripCode, silentSsoCheck, type SSOUser } from '@/hooks/sso'
+import {
+  exchangeCode,
+  readAndStripCode,
+  silentSsoCheck,
+  ssoLogout,
+  type SSOUser
+} from '@/hooks/sso'
 
 export type AuthUser = SSOUser
+
+type SignInOptions = {
+  /**
+   * The GMW session now belongs to this user: they signed in through GMW, or the GMW session
+   * was opened for their token. Only then is a pending logout of the previous GMW session
+   * dropped; otherwise it is still ended before the next silent SSO check.
+   */
+  gmwSessionReplaced?: boolean
+}
 
 type AuthContextValue = {
   token: string | null
   currentUser: AuthUser | null
   isLoggedIn: boolean
+  /** Signed in offline from the profile stored on this device, without a token. */
+  isOfflineSession: boolean
   isChecking: boolean
-  login: (token: string, user?: AuthUser | null) => void
+  login: (token: string, user?: AuthUser | null, options?: SignInOptions) => void
   logout: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+// Ends the GMW session so silent SSO does not sign the user back in. Marked pending first, so a
+// logout made offline (or a closed tab) is finished before the next silent SSO check.
+async function endSsoSession() {
+  await markLogoutPending()
+  if (await ssoLogout()) await clearLogoutPending()
+}
+
+// Finishes a logout left pending. Resolves to whether silent SSO may run: not while the GMW
+// session from before the logout may still be open.
+async function finishPendingLogout() {
+  if (!(await isLogoutPending())) return true
+  if (!(await ssoLogout())) return false
+  await clearLogoutPending()
+  return true
+}
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [token, setTokenState] = useState<string | null>(null)
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null)
+  const [isOfflineSession, setIsOfflineSession] = useState(false)
   const [isChecking, setIsChecking] = useState(true)
   const bootstrappedRef = useRef(false)
+  const reconnectingRef = useRef(false)
+  // Counts every time a session starts or ends. A sign-in that was waiting on SSO is dropped if
+  // the count changed meanwhile, so logging out during it is never undone.
+  const sessionChangeCountRef = useRef(0)
+  // The email of the user whose data the query cache holds. It survives a session that ends
+  // without logging out (silent SSO failing after reconnecting), so that user signing back in
+  // still has their saves that were not sent yet.
+  const cacheOwnerRef = useRef<string | null>(null)
 
-  // Cached API data belongs to whoever was signed in, so it is dropped whenever the session
-  // changes; otherwise the next user could see the previous user's sites and answers.
-  const applySession = useCallback((nextToken: string, nextUser?: AuthUser | null) => {
-    getQueryClient().clear()
-    setAuthToken(nextToken)
-    setTokenState(nextToken)
-    setCurrentUser(nextUser ?? null)
-  }, [])
+  const applySession = useCallback(
+    (
+      nextToken: string,
+      nextUser?: AuthUser | null,
+      { gmwSessionReplaced = false }: SignInOptions = {}
+    ) => {
+      sessionChangeCountRef.current += 1
+      // Cached API data belongs to whoever was signed in. It is dropped when someone else signs
+      // in, so they never see the previous user's sites and answers, and kept for the same user.
+      if (!nextUser || nextUser.email !== cacheOwnerRef.current) getQueryClient().clear()
+      cacheOwnerRef.current = nextUser?.email ?? null
+      setAuthToken(nextToken)
+      setTokenState(nextToken)
+      setCurrentUser(nextUser ?? null)
+      setIsOfflineSession(false)
+      // The profile (never the token) lets the next offline start sign in.
+      void (nextUser ? saveProfile(nextUser) : clearProfile())
+      if (gmwSessionReplaced) void clearLogoutPending()
+      // Requests held until there was a token can be sent now.
+      setWaitingForSession(false)
+    },
+    []
+  )
 
+  // Logging out, or the API rejecting the token: forget everything about this user.
   const clearSession = useCallback(() => {
+    sessionChangeCountRef.current += 1
     getQueryClient().clear()
+    cacheOwnerRef.current = null
     setAuthToken(null)
     setTokenState(null)
     setCurrentUser(null)
+    setIsOfflineSession(false)
+    void clearProfile()
+    setWaitingForSession(false)
   }, [])
+
+  // Offline with a profile stored on this device: signed in without a token. Requests are held
+  // (they would fail without a token) until the connection returns and silent SSO gets one.
+  const startOfflineSession = useCallback((user: AuthUser) => {
+    cacheOwnerRef.current = user.email
+    setCurrentUser(user)
+    setIsOfflineSession(true)
+    setWaitingForSession(true)
+  }, [])
+
+  // Back online, but silent SSO did not sign the user in: the protected routes send them to the
+  // login form. Their cached data and unsent saves stay, and requests stay held, until they
+  // sign in again.
+  const endOfflineSession = useCallback(() => {
+    setCurrentUser(null)
+    setIsOfflineSession(false)
+  }, [])
+
+  // The user logged out: also end their GMW session.
+  const logout = useCallback(() => {
+    clearSession()
+    void endSsoSession()
+  }, [clearSession])
 
   // The API rejected the token (e.g. it expired): sign out so the protected routes send the
   // user back to the login page.
@@ -62,10 +151,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (bootstrappedRef.current) return
     bootstrappedRef.current = true
 
+    const changeCountAtStart = sessionChangeCountRef.current
     const tryExchange = async (code: string) => {
       try {
         const data = await exchangeCode(code)
-        applySession(data.token, data.user)
+        if (sessionChangeCountRef.current === changeCountAtStart) {
+          applySession(data.token, data.user, { gmwSessionReplaced: true })
+        }
       } catch (error) {
         console.warn('SSO code exchange failed', error)
       }
@@ -77,10 +169,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // page only needs to postMessage to its parent window).
         if (window.top !== window.self) return
 
+        const profile = await readProfile()
+        cacheOwnerRef.current = profile?.user.email ?? null
         const codeFromUrl = readAndStripCode()
+
+        // Offline nothing can reach GMW: sign in from the stored profile, if there is one.
+        if (!isNetworkOnline()) {
+          if (profile) startOfflineSession(profile.user)
+          return
+        }
+
+        // A code in the URL is the user signing in on purpose; silent SSO waits for a pending
+        // logout to finish.
         if (codeFromUrl) {
           await tryExchange(codeFromUrl)
-        } else {
+        } else if (await finishPendingLogout()) {
           const silentCode = await silentSsoCheck()
           if (silentCode) await tryExchange(silentCode)
         }
@@ -93,18 +196,47 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
 
     bootstrap()
-  }, [applySession])
+  }, [applySession, startOfflineSession])
+
+  // During an offline session, sign back in with silent SSO as soon as the connection returns.
+  useEffect(() => {
+    if (!isOfflineSession) return
+
+    const reconnect = async () => {
+      if (reconnectingRef.current || !isNetworkOnline()) return
+      reconnectingRef.current = true
+      const changeCountAtStart = sessionChangeCountRef.current
+      try {
+        const code = (await finishPendingLogout()) ? await silentSsoCheck() : null
+        const data = code ? await exchangeCode(code) : null
+        // The user logged out (or signed in another way) while this was waiting.
+        if (sessionChangeCountRef.current !== changeCountAtStart) return
+        if (data) applySession(data.token, data.user, { gmwSessionReplaced: true })
+        else endOfflineSession()
+      } catch (error) {
+        console.warn('Signing back in after reconnecting failed', error)
+        if (sessionChangeCountRef.current === changeCountAtStart) endOfflineSession()
+      } finally {
+        reconnectingRef.current = false
+      }
+    }
+
+    // The connection may already be back by the time this runs.
+    void reconnect()
+    return subscribeNetwork(() => void reconnect())
+  }, [isOfflineSession, applySession, endOfflineSession])
 
   const value = useMemo<AuthContextValue>(
     () => ({
       token,
       currentUser,
-      isLoggedIn: Boolean(token),
+      isLoggedIn: Boolean(token) || isOfflineSession,
+      isOfflineSession,
       isChecking,
       login: applySession,
-      logout: clearSession
+      logout
     }),
-    [token, currentUser, isChecking, applySession, clearSession]
+    [token, currentUser, isOfflineSession, isChecking, applySession, logout]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
