@@ -12,7 +12,7 @@ describe('parseSiteRoute', () => {
     ['/sites/42/overview', { siteId: '42' }],
     ['/sites/42/edit', { siteId: '42' }],
     ['/sites/42/', { siteId: '42' }],
-    // A monitoring form created offline has a client id until it is saved (GMW-1259).
+    // A monitoring form created offline has a client id until it is saved.
     [
       '/sites/42/form/costs-x/local-0b8f2c1e-6a4d-4f7e-9c3b-2d1a5e8f7a6b',
       { siteId: '42', monitoringFormId: 'local-0b8f2c1e-6a4d-4f7e-9c3b-2d1a5e8f7a6b' }

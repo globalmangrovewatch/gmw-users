@@ -14,8 +14,6 @@ export default function Providers({ children }: { children: ReactNode }) {
   const queryClient = getQueryClient()
 
   return (
-    // The service worker is only built by `pnpm build` (serwist build), so dev runs without it.
-    // `reloadOnOnline` would reload the page when the connection returns, in the middle of a form.
     <SerwistProvider
       swUrl='/sw.js'
       disable={process.env.NODE_ENV === 'development'}
