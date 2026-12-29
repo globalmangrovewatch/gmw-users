@@ -34,7 +34,6 @@ vi.mock('next/navigation', () => ({
 }))
 // The site area map needs WebGL.
 vi.mock('next/dynamic', () => ({ default: () => () => null }))
-vi.mock('@/library/organizeMangroveSpeciesList', () => ({ default: () => ['Avicennia marina'] }))
 
 const forms: [SectionKey, ComponentType][] = [
   ['projectDetails', ProjectDetailsForm],

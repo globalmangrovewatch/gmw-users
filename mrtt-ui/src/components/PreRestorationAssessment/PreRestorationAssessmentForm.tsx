@@ -19,13 +19,15 @@ import LoadingIndicator from '@/components/LoadingIndicator'
 import QuestionNav from '@/components/QuestionNav'
 import { Button } from '@/components/ui/button'
 import { ContentWrapper } from '@/components/ui/layout'
+import { Loading } from '@/components/ui/loading'
 import { ErrorText } from '@/components/ui/typography'
 import { preRestorationAssessment as questions } from '@/data/questions'
 import type { RegistrationFormValues } from '@/forms/schemas'
+import { useCountrySpecies } from '@/hooks/useCountrySpecies'
 import language from '@/language'
 import { findRegistrationDataItem } from '@/library/findDataItems'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
-import organizeMangroveSpeciesList from '@/library/organizeMangroveSpeciesList'
+import { countryNames } from '@/library/organizeMangroveSpeciesList'
 import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
 import type { RegistrationAnswer } from '@/types/api'
 
@@ -42,8 +44,6 @@ type SelectQuestion =
   | 'guidanceForSiteRestoration'
 
 type YearQuestion = 'lastRestorationAttemptYear' | 'lostMangrovesYear'
-
-type SiteCountry = Parameters<typeof organizeMangroveSpeciesList>[0][number]
 
 const defaultMeasurementsTaken = [
   'Tidal range (cm)',
@@ -78,16 +78,18 @@ function PreRestorationAssessmentForm() {
   const siteAssessedBefore = useWatch({ control, name: 'siteAssessmentBeforeProject' })
   const speciesPresent = useWatch({ control, name: 'mangroveSpeciesPresent' }) ?? []
   const speciesComposition = useWatch({ control, name: 'speciesComposition' }) ?? []
-  const [mangroveSpeciesList, setMangroveSpeciesList] = useState<string[]>([])
+  const [siteCountries, setSiteCountries] = useState<string[]>([])
   const [showAddMeasurementRow, setShowAddMeasurementRow] = useState(false)
+  const {
+    species: mangroveSpeciesList,
+    isLoading: isSpeciesLoading,
+    isError: isSpeciesError
+  } = useCountrySpecies(siteCountries)
 
   // Species come from the countries answered in Site details (1.2).
   const loadServerData = useCallback(
     (answers: RegistrationAnswer[]) => {
-      const countries = findRegistrationDataItem(answers, '1.2')
-      if (Array.isArray(countries) && countries.length) {
-        setMangroveSpeciesList(organizeMangroveSpeciesList(countries as SiteCountry[]))
-      }
+      setSiteCountries(countryNames(findRegistrationDataItem(answers, '1.2')))
       const measurements = findRegistrationDataItem(answers, '5.3g')
       if (!Array.isArray(measurements) || !measurements.length) {
         measurementReplace(defaultMeasurementsTaken)
@@ -208,7 +210,11 @@ function PreRestorationAssessmentForm() {
               <StickyFormLabel id='mangrove-species-present-label'>
                 {questions.mangroveSpeciesPresent.question}
               </StickyFormLabel>
-              {mangroveSpeciesList.length ? (
+              {isSpeciesLoading ? (
+                <Loading className='py-4' />
+              ) : isSpeciesError ? (
+                <ErrorText>{language.error.apiLoad}</ErrorText>
+              ) : mangroveSpeciesList.length ? (
                 <ul aria-labelledby='mangrove-species-present-label' className='m-0 list-none p-0'>
                   {mangroveSpeciesList.map((species) => (
                     <li key={species}>

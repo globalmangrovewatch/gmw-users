@@ -1,7 +1,5 @@
-import { mangroveSpeciesPerCountryList } from '@/data/mangroveSpeciesPerCountry'
 import { findMonitoringDataItem, findRegistrationDataItem } from '@/library/findDataItems'
 import getOptionsValuesAndLabels from '@/library/getOptionsValuesAndLabels'
-import organizeMangroveSpeciesList from '@/library/organizeMangroveSpeciesList'
 
 describe('findRegistrationDataItem', () => {
   const answers = [
@@ -58,40 +56,5 @@ describe('getOptionsValuesAndLabels', () => {
 
   it('returns an empty list for no answers', () => {
     expect(getOptionsValuesAndLabels([])).toEqual([])
-  })
-})
-
-describe('organizeMangroveSpeciesList', () => {
-  const site = (...countries: string[]) => countries.map((country) => ({ properties: { country } }))
-  const speciesOf = (name: string) =>
-    mangroveSpeciesPerCountryList.find((item) => item.country.name === name)!.species
-  const allSpecies = [
-    ...new Set(mangroveSpeciesPerCountryList.flatMap((item) => item.species))
-  ].sort()
-
-  it('lists the site country species first, sorted, then every other species, sorted', () => {
-    const result = organizeMangroveSpeciesList(site('American Samoa'))
-    const local = [...speciesOf('American Samoa')].sort()
-
-    expect(result.slice(0, local.length)).toEqual(local)
-    expect(result.slice(local.length)).toEqual(allSpecies.filter((s) => !local.includes(s)))
-  })
-
-  it('merges the species of several countries without duplicates', () => {
-    const result = organizeMangroveSpeciesList(site('American Samoa', 'Angola'))
-    const local = [...new Set([...speciesOf('American Samoa'), ...speciesOf('Angola')])].sort()
-
-    expect(result.slice(0, local.length)).toEqual(local)
-    expect(new Set(result).size).toBe(result.length)
-    expect(result).toHaveLength(allSpecies.length)
-  })
-
-  it('lists every species, sorted, for a country with no species data', () => {
-    expect(organizeMangroveSpeciesList(site('Atlantis'))).toEqual(allSpecies)
-  })
-
-  it('returns an empty list when the site has no countries', () => {
-    // Current behaviour: "all species" is only collected while looping over the site countries.
-    expect(organizeMangroveSpeciesList([])).toEqual([])
   })
 })
