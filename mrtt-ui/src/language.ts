@@ -312,6 +312,7 @@ const projectAreaMap = {
     editArea: 'Edit site area',
     deleteArea: 'Delete site area',
     locate: 'Go to my location',
+    locating: 'Finding your location…',
     enterFullscreen: 'Full screen',
     exitFullscreen: 'Exit full screen',
     basemap: 'Basemap',
@@ -328,6 +329,15 @@ const projectAreaMap = {
     'planet-visual': 'Planet monthly (visual)',
     'planet-analytic': 'Planet monthly (analytic)'
   },
+  locationErrors: {
+    denied: 'Location access is blocked. Allow it in your browser settings to go to your location.',
+    timeout: 'Your location could not be found in time. Try again.',
+    unavailable: 'Your location could not be found.',
+    unsupported: 'This browser cannot find your location.'
+  },
+  yourLocation: 'Your location',
+  offlineMapNote:
+    'You are offline. The map shows only the areas viewed online on this device in the last 30 days. You can still draw the site area.',
   siteAreaInstructions:
     'Draw the site area on the map or upload from file. Uploaded geometry can be edited. Only polygon geometry from uploaded files will be included. Lines and points will be ignored. ',
   uploadErrorPrefix:
