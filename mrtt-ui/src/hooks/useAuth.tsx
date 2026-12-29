@@ -17,6 +17,7 @@ import {
   saveProfile
 } from '@/lib/auth/storedProfile'
 import { setAuthToken } from '@/lib/auth/token'
+import { clearMapCache } from '@/lib/offline/clearMapCache'
 import { isNetworkOnline, setWaitingForSession, subscribeNetwork } from '@/lib/offline/connection'
 import {
   dropQueriesKeepSaves,
@@ -95,9 +96,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       { gmwSessionReplaced = false }: SignInOptions = {}
     ) => {
       sessionEpochRef.current += 1
-      // Cached API data belongs to whoever was signed in. It is dropped when someone else signs
-      // in, so they never see the previous user's sites and answers, and kept for the same user.
-      if (!nextUser || nextUser.email !== cacheOwnerRef.current) clearQueryCache()
+      // Cached API data and map areas belong to whoever was signed in. They are dropped when
+      // someone else signs in, so they never see the previous user's sites, answers or the
+      // places they looked at, and kept for the same user.
+      if (!nextUser || nextUser.email !== cacheOwnerRef.current) {
+        clearQueryCache()
+        void clearMapCache()
+      }
       cacheOwnerRef.current = nextUser?.email ?? null
       setCacheOwner(cacheOwnerRef.current)
       setAuthToken(nextToken)
@@ -118,6 +123,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const clearSession = useCallback(() => {
     sessionEpochRef.current += 1
     clearQueryCache()
+    void clearMapCache()
     cacheOwnerRef.current = null
     setCacheOwner(null)
     setAuthToken(null)

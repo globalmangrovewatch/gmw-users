@@ -53,3 +53,14 @@ export function mapCacheKey(url: string): string {
   for (const param of VOLATILE_PARAMS) parsed.searchParams.delete(param)
   return parsed.toString()
 }
+
+/** Sent by the page (lib/offline/clearMapCache.ts) to make the service worker forget the map. */
+export const CLEAR_MAP_CACHE_MESSAGE = 'MRTT_CLEAR_MAP_CACHE'
+
+export function isClearMapCacheMessage(data: unknown): boolean {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    (data as { type?: unknown }).type === CLEAR_MAP_CACHE_MESSAGE
+  )
+}

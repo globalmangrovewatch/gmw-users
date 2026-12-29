@@ -15,6 +15,7 @@ import {
 } from 'serwist'
 
 import {
+  isClearMapCacheMessage,
   isMapContentRequest,
   isMapDescriptionRequest,
   MAP_CACHE,
@@ -130,13 +131,25 @@ self.addEventListener('activate', (event) => {
   )
 })
 
-// The plugin only expires map content when the map is used. This also drops what is past 30 days
-// when the map is never opened again: it runs each time the browser starts the service worker.
-void new CacheExpiration(MAP_CACHE, {
+const mapCacheExpiration = new CacheExpiration(MAP_CACHE, {
   maxAgeSeconds: MAP_CACHE_MAX_AGE_SECONDS,
   maxEntries: MAP_CACHE_MAX_ENTRIES
 })
-  .expireEntries()
-  .catch(() => {})
+
+// The plugin only expires map content when the map is used. This also drops what is past 30 days
+// when the map is never opened again: it runs each time the browser starts the service worker.
+void mapCacheExpiration.expireEntries().catch(() => {})
+
+// Logging out, or someone else signing in (lib/offline/clearMapCache.ts): the areas viewed must not
+// stay on the device. The expiry records go too, since they hold the same tile URLs.
+self.addEventListener('message', (event) => {
+  if (!isClearMapCacheMessage(event.data)) return
+  event.waitUntil(
+    caches
+      .delete(MAP_CACHE)
+      .then(() => mapCacheExpiration.delete())
+      .catch(() => {})
+  )
+})
 
 serwist.addEventListeners()

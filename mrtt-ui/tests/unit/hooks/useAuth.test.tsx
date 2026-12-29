@@ -10,6 +10,7 @@ import {
   readProfile,
   saveProfile
 } from '@/lib/auth/storedProfile'
+import { clearMapCache } from '@/lib/offline/clearMapCache'
 import { SAVE_SECTION_MUTATION_KEY } from '@/lib/offline/syncStatus'
 import { getQueryClient } from '@/lib/queryClient'
 
@@ -26,6 +27,9 @@ vi.mock('@/lib/auth/storedProfile', () => ({
   clearProfile: vi.fn<typeof clearProfile>(async () => {}),
   markProfileRejected: vi.fn<typeof markProfileRejected>(async () => {}),
   readProfile: vi.fn<typeof readProfile>(async () => null)
+}))
+vi.mock('@/lib/offline/clearMapCache', () => ({
+  clearMapCache: vi.fn<typeof clearMapCache>(async () => {})
 }))
 vi.mock('@/lib/auth/pendingLogout', () => ({
   markLogoutPending: vi.fn<() => Promise<void>>(async () => {}),
@@ -45,6 +49,7 @@ async function signedIn() {
   const hook = renderHook(() => useAuth(), { wrapper })
   await waitFor(() => expect(hook.result.current.isChecking).toBe(false))
   act(() => hook.result.current.login('token-1', maria))
+  vi.mocked(clearMapCache).mockClear()
   return hook
 }
 
@@ -93,6 +98,7 @@ describe('a rejected token with nothing waiting to sync', () => {
     expect(result.current.isLoggedIn).toBe(false)
     expect(getQueryClient().getQueryData(['sites'])).toBeUndefined()
     expect(clearProfile).toHaveBeenCalled()
+    expect(clearMapCache).toHaveBeenCalled()
     expect(onlineManager.isOnline()).toBe(true)
   })
 })
@@ -109,6 +115,7 @@ describe('a rejected token with saves waiting to sync', () => {
     expect(getQueryClient().getQueryData(['sites'])).toBeUndefined()
     expect(unsyncedSaves()).toBe(1)
     expect(clearProfile).not.toHaveBeenCalled()
+    expect(clearMapCache).not.toHaveBeenCalled()
     expect(markProfileRejected).toHaveBeenCalled()
     expect(onlineManager.isOnline()).toBe(false)
   })
@@ -123,6 +130,7 @@ describe('a rejected token with saves waiting to sync', () => {
     expect(result.current.isLoggedIn).toBe(true)
     expect(onlineManager.isOnline()).toBe(true)
     expect(unsyncedSaves()).toBe(1)
+    expect(clearMapCache).not.toHaveBeenCalled()
   })
 
   it('drops the saves when someone else signs in next', async () => {
@@ -133,6 +141,25 @@ describe('a rejected token with saves waiting to sync', () => {
     act(() => result.current.login('token-3', { ...maria, email: 'other@example.com' }))
 
     expect(unsyncedSaves()).toBe(0)
+    expect(clearMapCache).toHaveBeenCalled()
+  })
+})
+
+describe('signing in', () => {
+  it('keeps the map areas kept on the device for the same user', async () => {
+    const { result } = await signedIn()
+
+    act(() => result.current.login('token-2', maria))
+
+    expect(clearMapCache).not.toHaveBeenCalled()
+  })
+
+  it('forgets the map areas the previous user viewed when someone else signs in', async () => {
+    const { result } = await signedIn()
+
+    act(() => result.current.login('token-2', { ...maria, email: 'other@example.com' }))
+
+    expect(clearMapCache).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -165,7 +192,7 @@ describe('starting offline', () => {
 })
 
 describe('logging out', () => {
-  it('forgets the user, their data and profile', async () => {
+  it('forgets the user, their data, profile and the map areas they viewed', async () => {
     const { result } = await signedIn()
     getQueryClient().setQueryData(['sites'], ['maria’s site'])
 
@@ -174,5 +201,6 @@ describe('logging out', () => {
     expect(result.current.isLoggedIn).toBe(false)
     expect(getQueryClient().getQueryData(['sites'])).toBeUndefined()
     expect(clearProfile).toHaveBeenCalled()
+    expect(clearMapCache).toHaveBeenCalled()
   })
 })
