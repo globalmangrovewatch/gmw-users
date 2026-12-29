@@ -8,6 +8,7 @@ import {
   restoreQueries,
   setClearedElsewhereHandler,
   setEnvironmentSource,
+  setQueriesDroppedElsewhereHandler,
   subscribeToQueries
 } from '@/lib/offline/queryPersistence'
 import { registerSaveQueue } from '@/lib/offline/saveQueue'
@@ -29,6 +30,8 @@ export default function PersistedQueryClientProvider({ client, children }: Props
     setEnvironmentSource(() => (isTrainingMode() ? 'training' : 'live'))
     // Another tab logged out, signed someone else in or changed the training mode.
     setClearedElsewhereHandler(() => client.clear())
+    // Another tab's token was refused: only the saves not synced yet stay.
+    setQueriesDroppedElsewhereHandler(() => client.removeQueries())
     // Restored saves need to know how to send themselves.
     registerSaveQueue(client)
 

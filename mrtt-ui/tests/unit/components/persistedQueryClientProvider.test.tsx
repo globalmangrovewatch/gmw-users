@@ -6,6 +6,7 @@ import {
   restoreQueries,
   setClearedElsewhereHandler,
   setEnvironmentSource,
+  setQueriesDroppedElsewhereHandler,
   subscribeToQueries
 } from '@/lib/offline/queryPersistence'
 
@@ -13,7 +14,8 @@ vi.mock('@/lib/offline/queryPersistence', () => ({
   restoreQueries: vi.fn<typeof restoreQueries>(async () => {}),
   subscribeToQueries: vi.fn<typeof subscribeToQueries>(() => () => {}),
   setEnvironmentSource: vi.fn<typeof setEnvironmentSource>(),
-  setClearedElsewhereHandler: vi.fn<typeof setClearedElsewhereHandler>()
+  setClearedElsewhereHandler: vi.fn<typeof setClearedElsewhereHandler>(),
+  setQueriesDroppedElsewhereHandler: vi.fn<typeof setQueriesDroppedElsewhereHandler>()
 }))
 
 const Restoring = () => <span>{useIsRestoring() ? 'restoring' : 'ready'}</span>
@@ -72,5 +74,19 @@ describe('PersistedQueryClientProvider', () => {
     expect(vi.mocked(setEnvironmentSource).mock.calls[0]?.[0]()).toBe('live')
     vi.mocked(setClearedElsewhereHandler).mock.calls[0]?.[0]()
     expect(client.getQueryData(['sites'])).toBeUndefined()
+  })
+  it('drops the API data but keeps the saves when another tab’s token is refused', async () => {
+    const client = new QueryClient()
+    client.setQueryData(['sites'], [])
+    const save = client
+      .getMutationCache()
+      .build(client, { mutationKey: ['save-registration-section'] })
+    renderProvider(client)
+    await screen.findByText('ready')
+
+    vi.mocked(setQueriesDroppedElsewhereHandler).mock.calls[0]?.[0]()
+
+    expect(client.getQueryData(['sites'])).toBeUndefined()
+    expect(client.getMutationCache().getAll()).toEqual([save])
   })
 })

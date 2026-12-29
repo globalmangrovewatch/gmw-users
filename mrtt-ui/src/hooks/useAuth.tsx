@@ -10,11 +10,21 @@ import {
 } from 'react'
 import { onUnauthorized } from '@/lib/api'
 import { clearLogoutPending, isLogoutPending, markLogoutPending } from '@/lib/auth/pendingLogout'
-import { clearProfile, readProfile, saveProfile } from '@/lib/auth/storedProfile'
+import {
+  clearProfile,
+  markProfileRejected,
+  readProfile,
+  saveProfile
+} from '@/lib/auth/storedProfile'
 import { setAuthToken } from '@/lib/auth/token'
 import { isNetworkOnline, setWaitingForSession, subscribeNetwork } from '@/lib/offline/connection'
-import { requestPersistentStorage, setCacheOwner } from '@/lib/offline/queryPersistence'
-import { clearQueryCache } from '@/lib/queryClient'
+import {
+  dropQueriesKeepSaves,
+  requestPersistentStorage,
+  setCacheOwner
+} from '@/lib/offline/queryPersistence'
+import { hasUnsyncedSaves } from '@/lib/offline/syncStatus'
+import { clearQueryCache, getQueryClient } from '@/lib/queryClient'
 import {
   exchangeCode,
   readAndStripCode,
@@ -143,18 +153,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     void endSsoSession()
   }, [clearSession])
 
-  // The API rejected the token (e.g. it expired): sign out so the protected routes send the
-  // user back to the login page. Saves not synced yet must survive this, so the cached data,
-  // its owner and the profile stay, and requests are held until a new token arrives: the same
-  // user signing back in sends the saves; anyone else clears them (see applySession).
+  // The API rejected the token (e.g. it expired or was revoked): sign out so the protected routes
+  // send the user back to the login page. With nothing waiting to sync, everything is forgotten,
+  // as on logout. Saves not synced yet must survive it, so only they stay on the device, with
+  // their owner and the profile (marked rejected, so it no longer starts an offline session), and
+  // requests are held until a new sign-in: the same user signing back in sends the saves; anyone
+  // else clears them (see applySession).
   const expireSession = useCallback(() => {
+    const queryClient = getQueryClient()
+    if (!hasUnsyncedSaves(queryClient)) {
+      clearSession()
+      return
+    }
     sessionEpochRef.current += 1
+    void dropQueriesKeepSaves(queryClient)
+    void markProfileRejected()
     setAuthToken(null)
     setTokenState(null)
     setCurrentUser(null)
     setIsOfflineSession(false)
     setWaitingForSession(true)
-  }, [])
+  }, [clearSession])
 
   useEffect(() => onUnauthorized(expireSession), [expireSession])
 
@@ -190,9 +209,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         cacheOwnerRef.current = profile?.user.email ?? null
         const codeFromUrl = readAndStripCode()
 
-        // Offline nothing can reach GMW: sign in from the stored profile, if there is one.
+        // Offline nothing can reach GMW: sign in from the stored profile, if there is one and
+        // the API has not refused that user's token since.
         if (!isNetworkOnline()) {
-          if (profile) startOfflineSession(profile.user)
+          if (profile && !profile.rejected) startOfflineSession(profile.user)
           return
         }
 

@@ -225,10 +225,16 @@ export const persister: Persister = {
 const channel =
   typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('mrtt-query-cache')
 let onClearedElsewhere: () => void = () => {}
+let onQueriesDroppedElsewhere: () => void = () => {}
 
 /** What to do when another tab clears the stored data (drop this tab's cache too). */
 export function setClearedElsewhereHandler(handler: () => void) {
   onClearedElsewhere = handler
+}
+
+/** What to do when another tab drops the stored API data but keeps the saves. */
+export function setQueriesDroppedElsewhereHandler(handler: () => void) {
+  onQueriesDroppedElsewhere = handler
 }
 
 function stopWriting() {
@@ -239,6 +245,11 @@ function stopWriting() {
 }
 
 channel?.addEventListener('message', (event: MessageEvent) => {
+  if (event.data === 'queries-dropped') {
+    stopWriting()
+    onQueriesDroppedElsewhere()
+    return
+  }
   if (event.data !== 'cleared') return
   stopWriting()
   owner = null
@@ -262,6 +273,18 @@ export async function clearPersistedQueries(): Promise<void> {
       console.warn('Could not clear the stored API data', error)
     }
   })
+}
+
+/**
+ * Drops the API data, in memory, on the device and in the other tabs, keeping only the saves not
+ * synced yet: the API refused the token, so nothing it returned stays readable on the device.
+ */
+export async function dropQueriesKeepSaves(queryClient: QueryClient): Promise<void> {
+  // A write already waiting holds the data being dropped.
+  stopWriting()
+  channel?.postMessage('queries-dropped')
+  queryClient.removeQueries()
+  await removePersistedQueries([])
 }
 
 /** Drops stored queries under `prefix`, e.g. a site the API now refuses. */

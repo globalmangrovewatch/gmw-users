@@ -8,6 +8,7 @@ import {
   CACHE_MAX_AGE_MS,
   clearPersistedQueries,
   dehydrateOptions,
+  dropQueriesKeepSaves,
   markSavesSettled,
   mergePersistedClients,
   persister,
@@ -16,6 +17,7 @@ import {
   setCacheOwner,
   setClearedElsewhereHandler,
   setEnvironmentSource,
+  setQueriesDroppedElsewhereHandler,
   subscribeToQueries,
   type StoredCache
 } from '@/lib/offline/queryPersistence'
@@ -297,6 +299,28 @@ describe('persister', () => {
 
     expect(storedKeys()).toEqual([['sites', '2']])
   })
+
+  it('drops every query, in memory and on the device, but keeps the saves', async () => {
+    store.set(KEY, withSaves(stored([{ key: ['sites', '1'], data: {} }]), [save('a', 'error')]))
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['sites'], ['site 1'])
+
+    await dropQueriesKeepSaves(queryClient)
+
+    expect(queryClient.getQueryCache().getAll()).toEqual([])
+    expect(storedKeys()).toEqual([])
+    expect(savesOf(store.get(KEY) as StoredCache)).toEqual(['a'])
+  })
+
+  it('never writes back a query that was waiting to be stored when they are dropped', async () => {
+    vi.useFakeTimers()
+    persister.persistClient(clientWith([{ key: ['sites', '1'], data: 'refused user' }]))
+
+    await dropQueriesKeepSaves(new QueryClient())
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(storedKeys() ?? []).toEqual([])
+  })
 })
 
 describe('other tabs', () => {
@@ -307,6 +331,20 @@ describe('other tabs', () => {
 
     await clearPersistedQueries()
     await vi.waitFor(() => expect(received).toEqual(['cleared']))
+    otherTab.close()
+  })
+
+  it('tells them to drop their queries, and drops this tab’s when another tab does', async () => {
+    const received: unknown[] = []
+    const otherTab = new BroadcastChannel('mrtt-query-cache')
+    otherTab.addEventListener('message', (event) => received.push(event.data))
+    const dropped = vi.fn<() => void>()
+    setQueriesDroppedElsewhereHandler(dropped)
+
+    await dropQueriesKeepSaves(new QueryClient())
+    await vi.waitFor(() => expect(received).toEqual(['queries-dropped']))
+    otherTab.postMessage('queries-dropped')
+    await vi.waitFor(() => expect(dropped).toHaveBeenCalled())
     otherTab.close()
   })
 

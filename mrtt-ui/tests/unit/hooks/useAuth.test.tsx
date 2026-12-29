@@ -4,7 +4,13 @@ import type { ReactNode } from 'react'
 
 import { AuthProvider, useAuth } from '@/hooks/useAuth'
 import { api } from '@/lib/api'
-import { clearProfile, saveProfile } from '@/lib/auth/storedProfile'
+import {
+  clearProfile,
+  markProfileRejected,
+  readProfile,
+  saveProfile
+} from '@/lib/auth/storedProfile'
+import { SAVE_SECTION_MUTATION_KEY } from '@/lib/offline/syncStatus'
 import { getQueryClient } from '@/lib/queryClient'
 
 vi.mock('@/hooks/sso', () => ({
@@ -18,7 +24,8 @@ vi.mock('@/hooks/sso', () => ({
 vi.mock('@/lib/auth/storedProfile', () => ({
   saveProfile: vi.fn<typeof saveProfile>(async () => {}),
   clearProfile: vi.fn<typeof clearProfile>(async () => {}),
-  readProfile: vi.fn<() => Promise<null>>(async () => null)
+  markProfileRejected: vi.fn<typeof markProfileRejected>(async () => {}),
+  readProfile: vi.fn<typeof readProfile>(async () => null)
 }))
 vi.mock('@/lib/auth/pendingLogout', () => ({
   markLogoutPending: vi.fn<() => Promise<void>>(async () => {}),
@@ -49,6 +56,26 @@ const rejectToken = async () => {
   await act(() => api.get('/sites').catch(() => {}))
 }
 
+const addFailedSave = async () => {
+  const client = getQueryClient()
+  await act(() =>
+    client
+      .getMutationCache()
+      .build(client, {
+        mutationKey: [SAVE_SECTION_MUTATION_KEY, '1', 'costs'],
+        mutationFn: () => Promise.reject(new Error('Server error')),
+        retry: false
+      })
+      .execute(undefined)
+      .catch(() => {})
+  )
+}
+
+const unsyncedSaves = () =>
+  getQueryClient()
+    .getMutationCache()
+    .findAll({ mutationKey: [SAVE_SECTION_MUTATION_KEY] }).length
+
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.clearAllMocks()
@@ -56,39 +83,84 @@ afterEach(() => {
   onlineManager.setOnline(true)
 })
 
-describe('a rejected token', () => {
-  it('signs the user out but keeps their data, profile and unsent saves, holding requests', async () => {
+describe('a rejected token with nothing waiting to sync', () => {
+  it('forgets the user, their data and profile, as on logout', async () => {
     const { result } = await signedIn()
     getQueryClient().setQueryData(['sites'], ['maria’s site'])
 
     await rejectToken()
 
     expect(result.current.isLoggedIn).toBe(false)
-    expect(getQueryClient().getQueryData(['sites'])).toEqual(['maria’s site'])
+    expect(getQueryClient().getQueryData(['sites'])).toBeUndefined()
+    expect(clearProfile).toHaveBeenCalled()
+    expect(onlineManager.isOnline()).toBe(true)
+  })
+})
+
+describe('a rejected token with saves waiting to sync', () => {
+  it('signs the user out and keeps only the saves, holding requests', async () => {
+    const { result } = await signedIn()
+    getQueryClient().setQueryData(['sites'], ['maria’s site'])
+    await addFailedSave()
+
+    await rejectToken()
+
+    expect(result.current.isLoggedIn).toBe(false)
+    expect(getQueryClient().getQueryData(['sites'])).toBeUndefined()
+    expect(unsyncedSaves()).toBe(1)
     expect(clearProfile).not.toHaveBeenCalled()
+    expect(markProfileRejected).toHaveBeenCalled()
     expect(onlineManager.isOnline()).toBe(false)
   })
 
-  it('sends held requests once the same user signs in again, keeping their data', async () => {
+  it('sends held requests once the same user signs in again, keeping their saves', async () => {
     const { result } = await signedIn()
-    getQueryClient().setQueryData(['sites'], ['maria’s site'])
+    await addFailedSave()
     await rejectToken()
 
     act(() => result.current.login('token-2', maria))
 
     expect(result.current.isLoggedIn).toBe(true)
     expect(onlineManager.isOnline()).toBe(true)
-    expect(getQueryClient().getQueryData(['sites'])).toEqual(['maria’s site'])
+    expect(unsyncedSaves()).toBe(1)
   })
 
-  it('drops the data when someone else signs in next', async () => {
+  it('drops the saves when someone else signs in next', async () => {
     const { result } = await signedIn()
-    getQueryClient().setQueryData(['sites'], ['maria’s site'])
+    await addFailedSave()
     await rejectToken()
 
     act(() => result.current.login('token-3', { ...maria, email: 'other@example.com' }))
 
-    expect(getQueryClient().getQueryData(['sites'])).toBeUndefined()
+    expect(unsyncedSaves()).toBe(0)
+  })
+})
+
+describe('starting offline', () => {
+  let onLine: { mockRestore: () => void } | undefined
+  afterEach(() => onLine?.mockRestore())
+
+  const startOffline = async (rejected: boolean) => {
+    vi.mocked(readProfile).mockResolvedValueOnce({
+      user: maria,
+      signedInAt: Date.now(),
+      ...(rejected ? { rejected } : {})
+    })
+    onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    const hook = renderHook(() => useAuth(), { wrapper })
+    await waitFor(() => expect(hook.result.current.isChecking).toBe(false))
+    return hook.result
+  }
+
+  it('signs in from the stored profile', async () => {
+    expect((await startOffline(false)).current.isOfflineSession).toBe(true)
+  })
+
+  it('does not sign in from a profile whose token the API refused', async () => {
+    const result = await startOffline(true)
+
+    expect(result.current.isOfflineSession).toBe(false)
+    expect(result.current.isLoggedIn).toBe(false)
   })
 })
 
