@@ -1,9 +1,8 @@
 // Runs in the service worker (src/sw.ts). Kept free of worker globals so it can be unit tested.
 //
-// Keeps the Mapbox map content a user views, so the site area map still shows those areas offline
-// (GMW-1260, docs/planning/OFFLINE_PLAN.md §4.5). Mapbox Product Terms §2.8.1 allow caching map
-// content on the end user's device for up to 30 days, filled directly from the Mapbox APIs on that
-// device. §1.9 forbids bulk or automated downloads: this cache is only filled by the requests the
+// Keeps the Mapbox map content a user views, so the site area map still shows those areas offline.
+// Mapbox Product Terms §2.8.1 allow caching map content on the end user's device for up to 30
+// days, filled directly from the Mapbox APIs on that device. §1.9 forbids bulk or automated downloads: this cache is only filled by the requests the
 // map makes while the user looks at it. Nothing is prefetched.
 
 export const MAP_CACHE = 'mrtt-map-content'
