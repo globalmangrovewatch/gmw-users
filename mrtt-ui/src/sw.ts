@@ -1,6 +1,6 @@
 /// <reference lib="esnext" />
 /// <reference lib="webworker" />
-// The service worker: lets MRTT open without a connection (GMW-1256, docs/planning/OFFLINE_PLAN.md).
+// The service worker: lets MRTT open without a connection.
 // Built by `serwist build` after `next build` (serwist.config.mjs), into public/sw.js.
 import { defaultCache } from '@serwist/next/worker'
 import type { PrecacheEntry, SerwistGlobalConfig, SerwistPlugin } from 'serwist'
