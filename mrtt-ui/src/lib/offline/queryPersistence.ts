@@ -30,7 +30,7 @@ import { readProfile } from '@/lib/auth/storedProfile'
 const KEY = 'mrtt-query-cache'
 
 // Bump by hand only when the shape of the stored data changes; a different buster drops what is
-// stored. Never per deploy: saves waiting to sync are stored here too (GMW-1259).
+// stored. Never per deploy: saves waiting to sync will be stored here too.
 export const CACHE_BUSTER = '1'
 
 // Data older than this is not restored.
@@ -43,8 +43,7 @@ const PERSISTED_ROOTS = new Set(['sites', 'landscapes'])
 export const dehydrateOptions: DehydrateOptions = {
   shouldDehydrateQuery: (query) =>
     query.state.status === 'success' && PERSISTED_ROOTS.has(String(query.queryKey[0])),
-  // Saves waiting to sync are stored with GMW-1259, together with the function that sends them
-  // after a reload.
+  // No saves wait to sync yet, so there are no mutations to store.
   shouldDehydrateMutation: () => false
 }
 
