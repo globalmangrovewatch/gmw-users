@@ -354,7 +354,13 @@ const projectAreaMap = {
 } as const
 
 const header = {
-  logout: 'Logout'
+  logout: 'Logout',
+  unsyncedLogoutPrompt: {
+    title: 'Log out with changes not synced?',
+    description:
+      'Some changes saved on this device have not synced yet. Logging out deletes them from this device.',
+    confirm: 'Log out and delete them'
+  }
 } as const
 
 const unsavedChanges = {
@@ -385,7 +391,9 @@ const sectionPrivacy = {
 } as const
 
 const sidebar = {
-  trainingEnvironment: 'Training env.'
+  trainingEnvironment: 'Training env.',
+  trainingUnavailableOffline: 'Unavailable offline',
+  trainingUnavailableUnsynced: 'Sync or discard your changes first'
 } as const
 
 const trainingEnvironment = {

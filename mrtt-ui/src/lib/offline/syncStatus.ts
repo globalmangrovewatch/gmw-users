@@ -1,8 +1,15 @@
-import { useMutationState, type MutationState } from '@tanstack/react-query'
+import { useMutationState, type MutationState, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 // Every form section save uses this mutation key, followed by the site id and section.
 export const SAVE_SECTION_MUTATION_KEY = 'save-registration-section'
+
+/** Whether saves are waiting to be sent or failed: switching environment or logging out would drop them. */
+export const hasUnsyncedSaves = (queryClient: QueryClient) =>
+  queryClient
+    .getMutationCache()
+    .findAll({ mutationKey: [SAVE_SECTION_MUTATION_KEY] })
+    .some(({ state }) => state.status === 'pending' || state.status === 'error')
 
 export type SyncCounts = {
   /** Saves made while offline (or waiting for sign-in), not sent yet. */

@@ -104,7 +104,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     []
   )
 
-  // Logging out, or the API rejecting the token: forget everything about this user.
+  // Logging out: forget everything about this user.
   const clearSession = useCallback(() => {
     sessionEpochRef.current += 1
     clearQueryCache()
@@ -144,8 +144,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [clearSession])
 
   // The API rejected the token (e.g. it expired): sign out so the protected routes send the
-  // user back to the login page.
-  useEffect(() => onUnauthorized(clearSession), [clearSession])
+  // user back to the login page. Saves not synced yet must survive this, so the cached data,
+  // its owner and the profile stay, and requests are held until a new token arrives: the same
+  // user signing back in sends the saves; anyone else clears them (see applySession).
+  const expireSession = useCallback(() => {
+    sessionEpochRef.current += 1
+    setAuthToken(null)
+    setTokenState(null)
+    setCurrentUser(null)
+    setIsOfflineSession(false)
+    setWaitingForSession(true)
+  }, [])
+
+  useEffect(() => onUnauthorized(expireSession), [expireSession])
 
   useEffect(() => {
     // Run the bootstrap exactly once for the lifetime of the provider.
