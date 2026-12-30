@@ -105,6 +105,14 @@ describe('ViewControls', () => {
     expect(props.onZoomOut).toHaveBeenCalledOnce()
   })
 
+  it('shows the location is being found and does not ask twice', () => {
+    renderControls({ isLocating: true })
+
+    const locate = screen.getByRole('button', { name: controls.locating })
+    expect(locate).toBeDisabled()
+    expect(locate).toHaveAttribute('aria-busy', 'true')
+  })
+
   it('labels the fullscreen button for leaving fullscreen', () => {
     renderControls({ isFullscreen: true })
     expect(screen.getByRole('button', { name: controls.exitFullscreen })).toBeInTheDocument()

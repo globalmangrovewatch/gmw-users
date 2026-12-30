@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
+import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
 import { mapDataForApi } from '@/library/mapDataForApi'
@@ -9,9 +9,20 @@ import { toast } from '@/components/ui/toast'
 import { setLoadedValue } from '@/library/question-mapped-form/loadedValues'
 
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
-import { api } from '@/lib/api'
+import { flushPersistedQueries } from '@/lib/offline/queryPersistence'
+import {
+  applyQueuedSave,
+  buildSave,
+  isLocalId,
+  replaceWaitingSaves,
+  saveMutationOptions,
+  serverIdFor,
+  syncLanguage,
+  useServerMonitorId,
+  type SaveVariables
+} from '@/lib/offline/saveQueue'
 import { SAVE_SECTION_MUTATION_KEY } from '@/lib/offline/syncStatus'
-import { siteKeys, siteQueries } from '@/queries/sites'
+import { siteQueries } from '@/queries/sites'
 import type { RegistrationFormValues } from '@/forms/schemas'
 import type { MonitoringForm, RegistrationAnswer } from '@/types/api'
 
@@ -21,6 +32,8 @@ type SaveRegistrationSectionParams<TFormValues extends Record<string, unknown>> 
   section: string
   sectionTarget: SectionTarget
   monitorId?: string
+  /** A new monitoring form got its id at its first save: show it in the URL. */
+  onNewMonitorId?: (monitorId: string) => void
 }
 
 type MutationPayload = Record<string, unknown>
@@ -104,7 +117,8 @@ export function useInitializeQuestionMappedForm<TFormValues extends FieldValues 
   return query
 }
 
-// Loads one monitoring form's answers into the form. Disabled until `monitorId` is known.
+// Loads one monitoring form's answers into the form. Disabled until `monitorId` is known, and
+// for a form created offline (local id), which only exists in the cache until it syncs.
 export function useInitializeQuestionMappedFormMonitors<
   TFormValues extends FieldValues = FieldValues
 >({
@@ -115,9 +129,10 @@ export function useInitializeQuestionMappedFormMonitors<
   successCallback,
   enabled = true
 }: Params<MonitoringForm, TFormValues> & { monitorId?: string }) {
+  const loadId = useServerMonitorId(monitorId)
   const query = useQuery({
-    ...siteQueries.monitor(siteId ?? '', monitorId ?? ''),
-    enabled: enabled && !!siteId && !!monitorId,
+    ...siteQueries.monitor(siteId ?? '', loadId ?? ''),
+    enabled: enabled && !!siteId && !!loadId && !isLocalId(loadId),
     select: selectMonitor
   })
 
@@ -130,39 +145,29 @@ export function useInitializeQuestionMappedFormMonitors<
   return query
 }
 
+/** False when the form has errors; otherwise whether the save was sent or waits on the device. */
+export type SaveResult = false | 'sent' | 'queued'
+
 export function useSaveRegistrationSection<
   TFormValues extends Record<string, unknown> = RegistrationFormValues
->({ siteId, form, section, sectionTarget, monitorId }: SaveRegistrationSectionParams<TFormValues>) {
+>({
+  siteId,
+  form,
+  section,
+  sectionTarget,
+  monitorId,
+  onNewMonitorId
+}: SaveRegistrationSectionParams<TFormValues>) {
   const queryClient = useQueryClient()
-  const answersPath = {
-    interventions: `/sites/${siteId}/registration_intervention_answers`,
-    monitors: `/sites/${siteId}/monitoring_answers${monitorId ? `/${monitorId}` : ''}`
-  } satisfies Record<SectionTarget, string>
-
-  const mutation = useMutation<unknown, Error, MutationPayload>({
-    mutationKey: [SAVE_SECTION_MUTATION_KEY, siteId, section],
-    mutationFn: async (formData) => {
-      if (!siteId) throw new Error('Missing siteId')
-
-      const payload = mapDataForApi(section, formData, sectionTarget)
-
-      if (sectionTarget === 'interventions') {
-        return api.patch(answersPath.interventions, payload)
-      }
-
-      if (sectionTarget === 'monitors' && monitorId) {
-        return api.put(answersPath.monitors, payload)
-      }
-
-      return api.post(answersPath.monitors, payload)
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: siteKeys.registration(siteId) })
-      await queryClient.invalidateQueries({ queryKey: siteKeys.monitors(siteId) })
-    }
+  // Every save goes through the queue (lib/offline/saveQueue.ts), so it can wait offline.
+  const mutation = useMutation<unknown, Error, SaveVariables>({
+    ...saveMutationOptions(queryClient),
+    mutationKey: [SAVE_SECTION_MUTATION_KEY, siteId, section]
   })
 
-  const save = async (currentSection: string): Promise<boolean> => {
+  const save = async (currentSection: string): Promise<SaveResult> => {
+    if (!siteId) throw new Error('Missing siteId')
+
     const fields = (
       isSectionKey(currentSection) ? Object.keys(questionMapping[currentSection]) : []
     ) as Array<keyof TFormValues>
@@ -186,12 +191,39 @@ export function useSaveRegistrationSection<
       fields.map((key) => [key, all[key]])
     ) as MutationPayload
 
-    await mutation.mutateAsync(sectionValues)
+    const isOffline = !onlineManager.isOnline()
+    const isNewMonitor = sectionTarget === 'monitors' && !monitorId
+    const variables = buildSave({
+      siteId,
+      section,
+      sectionTarget,
+      monitorId,
+      payload: mapDataForApi(section, sectionValues, sectionTarget),
+      offline: isOffline
+    })
+
+    replaceWaitingSaves(queryClient, variables)
+    const sent = mutation.mutateAsync(variables)
+
+    if (isOffline) {
+      // Waits on the device; a failure later shows in the sync details, not here.
+      sent.catch(() => {})
+      applyQueuedSave(queryClient, variables)
+      // Offline, moving to another page reloads it: store the save before that.
+      await flushPersistedQueries()
+      toast.success(syncLanguage.savedOnDevice)
+    } else {
+      await sent
+    }
 
     // What was saved is no longer an unsaved change.
     fields.forEach((key) => setLoadedValue(form, key as Path<TFormValues>, all[key]))
+    if (isNewMonitor && variables.monitorId) {
+      // Sent at once, it already has its server id.
+      onNewMonitorId?.(serverIdFor(variables.monitorId) ?? variables.monitorId)
+    }
 
-    return true
+    return isOffline ? 'queued' : 'sent'
   }
 
   return { save, mutation }

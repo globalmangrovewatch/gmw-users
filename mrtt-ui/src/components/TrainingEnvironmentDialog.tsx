@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
 import language from '@/language'
+import { useTrainingSwitchBlocked } from '@/hooks/useTrainingSwitchBlocked'
 import { cn } from '@/lib/cn'
 import { setTrainingMode, useTrainingMode } from '@/lib/trainingMode'
 
@@ -37,6 +38,7 @@ function SectionTitle({ className, ...props }: ComponentProps<'h3'>) {
  */
 function TrainingEnvironmentDialog({ isOpen, setIsOpen }: TrainingEnvironmentDialogProps) {
   const isTraining = useTrainingMode()
+  const blockedReason = useTrainingSwitchBlocked()
   // "Learn more" swaps the dialog's text for the about text instead of opening a second dialog.
   const [view, setView] = useState<'training' | 'about'>('training')
   // Focus the text, not its first link: that link sits below the fold and focusing it
@@ -149,7 +151,11 @@ function TrainingEnvironmentDialog({ isOpen, setIsOpen }: TrainingEnvironmentDia
           )}
         </div>
 
-        <Button className='self-start py-3 pr-4 pl-3' onClick={handleToggle}>
+        {/* Disabled if the connection drops, or a save fails, while the dialog is open. */}
+        <Button
+          className='self-start py-3 pr-4 pl-3'
+          disabled={!!blockedReason}
+          onClick={handleToggle}>
           {/* Shows the mode the button switches from; the button itself is the control. */}
           <Switch
             checked={isTraining}

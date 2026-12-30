@@ -131,6 +131,8 @@ type ViewControlsProps = {
   isFullscreen: boolean
   onToggleFullscreen: () => void
   onLocate: () => void
+  /** True while the device position is being found. */
+  isLocating?: boolean
   onZoomIn: () => void
   onZoomOut: () => void
   basemapSettings: BasemapSettings
@@ -143,6 +145,7 @@ export function ViewControls({
   isFullscreen,
   onToggleFullscreen,
   onLocate,
+  isLocating = false,
   onZoomIn,
   onZoomOut,
   basemapSettings,
@@ -150,8 +153,12 @@ export function ViewControls({
 }: ViewControlsProps) {
   return (
     <div className='absolute right-4 bottom-4 z-1 flex w-12 flex-col gap-2'>
-      <MapControlRoundButton label={controlsLanguage.locate} onClick={onLocate}>
-        <LuLocateFixed className='size-6' aria-hidden='true' />
+      <MapControlRoundButton
+        label={isLocating ? controlsLanguage.locating : controlsLanguage.locate}
+        aria-busy={isLocating}
+        disabled={isLocating}
+        onClick={onLocate}>
+        <LuLocateFixed className={cn('size-6', isLocating && 'animate-pulse')} aria-hidden='true' />
       </MapControlRoundButton>
       <MapControlRoundButton
         label={isFullscreen ? controlsLanguage.exitFullscreen : controlsLanguage.enterFullscreen}

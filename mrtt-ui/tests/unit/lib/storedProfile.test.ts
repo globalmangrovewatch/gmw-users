@@ -1,7 +1,8 @@
-import { del, get, set } from 'idb-keyval'
+import { del, get, set, update } from 'idb-keyval'
 
 import {
   clearProfile,
+  markProfileRejected,
   PROFILE_MAX_AGE_MS,
   readProfile,
   saveProfile
@@ -16,7 +17,12 @@ vi.mock('idb-keyval', () => ({
   }),
   del: vi.fn<(key: string) => Promise<void>>(async (key) => {
     store.delete(key)
-  })
+  }),
+  update: vi.fn<(key: string, updater: (old: unknown) => unknown) => Promise<void>>(
+    async (key, updater) => {
+      store.set(key, updater(store.get(key)))
+    }
+  )
 }))
 
 const NOW = Date.UTC(2026, 11, 28)
@@ -63,6 +69,28 @@ describe('stored profile', () => {
     vi.mocked(get).mockResolvedValueOnce(value)
 
     expect(await readProfile(NOW)).toBeNull()
+  })
+
+  it('marks the profile rejected until the user signs in again', async () => {
+    await saveProfile({ email: 'maria@example.com' }, NOW)
+    await markProfileRejected()
+
+    expect(await readProfile(NOW)).toEqual({
+      user: { email: 'maria@example.com' },
+      signedInAt: NOW,
+      rejected: true
+    })
+
+    await saveProfile({ email: 'maria@example.com' }, NOW)
+    expect((await readProfile(NOW))?.rejected).toBeUndefined()
+  })
+
+  it('marks nothing when no profile is stored', async () => {
+    await markProfileRejected()
+
+    expect(await readProfile(NOW)).toBeNull()
+    vi.mocked(update).mockRejectedValueOnce(new Error('IndexedDB blocked'))
+    await expect(markProfileRejected()).resolves.toBeUndefined()
   })
 
   it('clears the profile', async () => {
