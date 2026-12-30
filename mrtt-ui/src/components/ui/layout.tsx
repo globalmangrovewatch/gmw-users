@@ -36,8 +36,10 @@ function RowCenterCenter({ className, ...props }: ComponentProps<'div'>) {
   return <div className={cn('flex items-center justify-center', className)} {...props} />
 }
 
+// wrap-break-word: long names with no spaces (e.g. "VIETNAM_MANGROVE_SOUTH_SITE") break inside the
+// card instead of widening the page on phones.
 const cardClassName =
-  'my-2.5 block border-2 border-solid bg-white p-3.75 text-text-muted no-underline'
+  'my-2.5 block border-2 border-solid bg-white p-3.75 text-text-muted no-underline wrap-break-word'
 
 /** Renders a <div>; pass `render={<li />}` to use another element. */
 function Card({ className, render, ...props }: useRender.ComponentProps<'div'>) {
