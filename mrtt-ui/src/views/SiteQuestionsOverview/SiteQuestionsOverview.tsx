@@ -7,6 +7,7 @@ import DownloadDataMenu from '@/components/DownloadDataMenu'
 import ItemDoesntExist from '@/components/ItemDoesntExist'
 import LoadingIndicator from '@/components/LoadingIndicator'
 import { OfflineMessage, offlineLanguage } from '@/components/OfflineGuards'
+import ProgressTracker from '@/components/ProgressTracker'
 import {
   ButtonContainer,
   ContentWrapper,
@@ -28,7 +29,6 @@ import type { MonitoringForm, Site } from '@/types/api'
 import AddMonitoringSectionMenu from './AddMonitoringSectionMenu'
 import ClearSiteResponses from './ClearSiteResponses'
 import DeleteSite from './DeleteSite'
-import ProgressTracker from './ProgressTracker'
 import MonitoringFormsList from './MonitoringFormsList'
 import { useSiteId } from '@/lib/siteRoute'
 

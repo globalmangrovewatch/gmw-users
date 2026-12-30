@@ -270,7 +270,6 @@ const pages = {
     },
     addMonitoringSectionButton: 'Add Monitoring Section',
     noMonitoringSections: "You don't have any monitoring sections for this site yet.",
-    progressTracker: 'Progress Tracker:',
     deleteSite: 'Delete Site',
     deleteSitePrompt: {
       title: 'Delete Site?',
@@ -391,10 +390,20 @@ const questionNav = {
   noMandatoryQuestions: 'This section has no mandatory questions.',
   nextSection: 'Next',
   previousSection: 'Previous',
+  sectionSelect: 'Go to section',
   privacySaveError: "Saving this section's privacy failed. Please try again.",
   privacySavingSuccess: success.getEditThingSuccessMessage("This section's privacy"),
   privacySelectUndefined: 'Select Privacy',
   returnToSite: 'Return to Site Form Overview'
+} as const
+
+const progressTracker = {
+  label: 'Progress Tracker:',
+  infoLabel: 'How progress is counted',
+  info: [
+    'Progress counts only the mandatory questions, marked with *, of the site registration sections. Optional questions and monitoring forms do not change it.',
+    'It is updated when a section is saved.'
+  ]
 } as const
 
 const sectionPrivacy = {
@@ -444,6 +453,7 @@ export default {
   header,
   multiselectWithOtherFormQuestion,
   pages,
+  progressTracker,
   projectAreaMap,
   questionNav,
   sectionPrivacy,

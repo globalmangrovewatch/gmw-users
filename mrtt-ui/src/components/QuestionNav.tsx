@@ -16,6 +16,7 @@ import { LuArrowLeft, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
 
 import ButtonSave from '@/components/ButtonSave'
 import LoadingIndicatorOverlay from '@/components/LoadingIndicatorOverlay'
+import ProgressTracker from '@/components/ProgressTracker'
 import { useNavigationGuard } from '@/components/NavigationBlocker/NavigationBlocker'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { buttonVariants } from '@/components/ui/button'
@@ -81,6 +82,14 @@ const isRegistrationSection = (
 ): section is keyof typeof SECTION_NAMES_DICTIONARY_INTERVENTIONS =>
   !!section && section in SECTION_NAMES_DICTIONARY_INTERVENTIONS
 
+/** The registration sections, numbered, for the section select. */
+const registrationSectionItems = SECTION_NAMES.filter(isRegistrationSection).map(
+  (section, index) => ({
+    value: section,
+    label: `${index + 1}. ${FORM_NAMES_DICTIONARY_INTERVENTIONS[SECTION_NAMES_DICTIONARY_INTERVENTIONS[section]]}`
+  })
+)
+
 /** The registration section a required question is in: 6.2a is in the 6th section. */
 const sectionOfQuestion = (questionId: string) => SECTION_NAMES[Number.parseInt(questionId) - 1]
 
@@ -94,8 +103,9 @@ type QuestionNavProps = Omit<ComponentProps<'div'>, 'children'> & {
 }
 
 /**
- * Sticky bar above a section form: back to the site, previous/next section (registration
- * sections only), privacy and save; below them hide non-mandatory questions.
+ * Sticky bar above a section form: back to the site, previous section, a select to go to any
+ * section and next section (registration sections only), privacy and save; below them the
+ * site's progress (registration sections only) and hide non-mandatory questions.
  */
 function QuestionNav({
   isFormSaving,
@@ -230,9 +240,8 @@ function QuestionNav({
     if (saved && sectionFromUrl === 'ecological-status-and-outcomes') router.push('/sites')
   }
 
-  const handleNavigateWithSave = useCallback(
-    (to: string) => async (event: MouseEvent) => {
-      event.preventDefault()
+  const navigateWithSave = useCallback(
+    async (to: string) => {
       const saved = await save(sectionPayload ?? '')
       if (!saved) return
 
@@ -242,10 +251,19 @@ function QuestionNav({
     [router, save, sectionPayload]
   )
 
-  // Saved answers, for the note shown when hiding leaves the section without questions.
+  const handleNavigateWithSave = useCallback(
+    (to: string) => async (event: MouseEvent) => {
+      event.preventDefault()
+      await navigateWithSave(to)
+    },
+    [navigateWithSave]
+  )
+
+  // Saved answers, for the progress bar and the note shown when hiding leaves the section
+  // without questions. A save updates them, so the progress follows.
   const { data: registrationAnswers } = useQuery({
     ...siteQueries.registration(siteId),
-    enabled: !!siteId && sectionTarget === 'interventions' && areOptionalQuestionsHidden
+    enabled: !!siteId && sectionTarget === 'interventions'
   })
   const unansweredRequired = registrationAnswers
     ? getSiteProgress(registrationAnswers).unanswered
@@ -309,7 +327,9 @@ function QuestionNav({
             </ButtonLinkOutline>
             {/* Monitoring forms are separate entries, not steps: they only go back to the overview. */}
             {sectionTarget === 'monitors' ? null : (
-              <div className='flex gap-2.5'>
+              // Starts narrow so it fits beside Back on phones, then the select grows up to 16rem;
+              // the arrows keep their width.
+              <div className='flex min-w-0 grow gap-2.5'>
                 {sectionLink(
                   sectionHref(previousSection),
                   <>
@@ -319,6 +339,29 @@ function QuestionNav({
                     </span>
                   </>
                 )}
+                <Select<string>
+                  items={registrationSectionItems}
+                  value={currentSection}
+                  // Saves the section first, like Previous and Next; the select shows the current
+                  // section until the next one opens, or if saving fails.
+                  onValueChange={(section) => {
+                    if (section && isRegistrationSection(section) && section !== currentSection) {
+                      void navigateWithSave(`/sites/${siteId}/form/${section}`)
+                    }
+                  }}>
+                  <SelectTrigger
+                    aria-label={componentLanguage.sectionSelect}
+                    className='h-auto w-36 max-w-64 min-w-0 grow self-stretch rounded border-brand-800/50 text-[15px] text-brand-800 hover:border-brand-800'>
+                    <SelectValue className='min-w-0 truncate' />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {registrationSectionItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 {sectionLink(
                   isLastRegistrationSection ? overviewHref : sectionHref(nextSection),
                   isLastRegistrationSection ? (
@@ -364,13 +407,23 @@ function QuestionNav({
               <ButtonSave isSaving={isFormSaving} onClick={handleInterventionFormSave} />
             </div>
           </div>
-          <label className='flex cursor-pointer items-center gap-2 self-end text-base whitespace-nowrap text-text'>
-            <Checkbox
-              checked={areOptionalQuestionsHidden}
-              onCheckedChange={(checked) => setOptionalQuestionsHidden(checked)}
-            />
-            {componentLanguage.hideOptionalQuestions}
-          </label>
+          {/* Progress on the left, the checkbox on the right; the checkbox drops below when narrow. */}
+          <div className='flex flex-wrap items-center justify-end gap-x-5 gap-y-1'>
+            {sectionTarget === 'interventions' && registrationAnswers ? (
+              <ProgressTracker
+                compact
+                registrationAnswers={registrationAnswers}
+                className='mr-auto w-auto min-w-48 flex-1 py-0'
+              />
+            ) : null}
+            <label className='flex cursor-pointer items-center gap-2 text-base whitespace-nowrap text-text'>
+              <Checkbox
+                checked={areOptionalQuestionsHidden}
+                onCheckedChange={(checked) => setOptionalQuestionsHidden(checked)}
+              />
+              {componentLanguage.hideOptionalQuestions}
+            </label>
+          </div>
         </div>
         {isFormSaveError ? <ErrorText>{language.error.submit}</ErrorText> : null}
         {isPrivacySaveError ? <ErrorText>{componentLanguage.privacySaveError}</ErrorText> : null}

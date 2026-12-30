@@ -88,11 +88,86 @@ describe('QuestionNav', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn<(url: string) => Promise<Response>>(async (url) =>
-        jsonResponse(url.endsWith('/monitoring_answers') ? [] : {})
+        jsonResponse(
+          url.endsWith('/monitoring_answers') || url.endsWith('/registration_intervention_answers')
+            ? []
+            : {}
+        )
       )
     )
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  describe('section select', () => {
+    const { sectionSelect } = language.questionNav
+
+    beforeEach(() => vi.clearAllMocks())
+
+    it('sits between Previous and Next and shows the current section', () => {
+      renderNewForm('site-interventions')
+      const select = screen.getByRole('combobox', { name: sectionSelect })
+      const previous = screen.getByRole('link', { name: language.questionNav.previousSection })
+      const next = screen.getByRole('link', { name: language.questionNav.nextSection })
+      expect(select).toHaveTextContent('6. Site Interventions')
+      expect(
+        previous.compareDocumentPosition(select) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+      expect(select.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('lists the registration sections and saves before going to the one picked', async () => {
+      const user = userEvent.setup()
+      renderNewForm('site-interventions')
+
+      await user.click(screen.getByRole('combobox', { name: sectionSelect }))
+      const options = await screen.findAllByRole('option')
+      expect(options.map((option) => option.textContent)).toEqual([
+        '1. Site Details and Location',
+        '2. Site Background',
+        '3. Restoration Aims',
+        '4. Causes of Decline',
+        '5. Pre-Restoration Assessment',
+        '6. Site Interventions',
+        '7. Costs'
+      ])
+      await user.click(screen.getByRole('option', { name: '3. Restoration Aims' }))
+
+      await waitFor(() =>
+        expect(router.push).toHaveBeenCalledWith('/sites/42/form/restoration-aims')
+      )
+      expect(fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/sites/42/registration_intervention_answers'),
+        expect.objectContaining({ method: 'PATCH' })
+      )
+    })
+
+    it('is hidden in a monitoring section', () => {
+      renderNewForm('management-status-and-effectiveness')
+      expect(screen.queryByRole('combobox', { name: sectionSelect })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('progress bar', () => {
+    const { label, infoLabel, info } = language.progressTracker
+
+    it('shows the site progress in a registration section, with how it is counted', async () => {
+      const user = userEvent.setup()
+      renderNewForm('restoration-aims')
+
+      expect(await screen.findByRole('progressbar')).toHaveAccessibleName(
+        expect.stringContaining(label)
+      )
+      await user.click(screen.getByRole('button', { name: infoLabel }))
+      expect(await screen.findByText(info[0])).toBeVisible()
+    })
+
+    it('is hidden in a monitoring section, which does not count', async () => {
+      renderNewForm('ecological-status-and-outcomes')
+      // Let the queries settle first.
+      await screen.findByRole('link', { name: language.questionNav.returnToSite })
+      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    })
+  })
 
   describe('previous and next section links', () => {
     const { previousSection, nextSection } = language.questionNav
