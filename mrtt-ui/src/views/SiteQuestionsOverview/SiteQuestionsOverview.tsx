@@ -128,10 +128,9 @@ function SiteOverview() {
   return (
     <ContentWrapper>
       <TitleAndActionContainer>
-        <div className='flex flex-col'>
-          <ItemTitle
-            render={<h2 />}
-            className='leading-normal font-light max-desktop:wrap-break-word'>
+        {/* min-w-0 lets a long site name shrink to the row and break instead of widening it. */}
+        <div className='flex min-w-0 flex-col'>
+          <ItemTitle render={<h2 />} className='leading-normal font-light wrap-break-word'>
             {site ? pageLanguage.getSiteTitle(site.site_name, siteId) : null}
           </ItemTitle>
           <ItemSubTitle>{landscapeName}</ItemSubTitle>

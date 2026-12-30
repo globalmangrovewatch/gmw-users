@@ -27,9 +27,7 @@ function RowFlexEnd({ className, ...props }: ComponentProps<'div'>) {
 }
 
 function ButtonContainer({ className, ...props }: ComponentProps<'div'>) {
-  return (
-    <div className={cn('flex justify-end gap-2.5 max-desktop:flex-wrap', className)} {...props} />
-  )
+  return <div className={cn('flex flex-wrap justify-end gap-2.5', className)} {...props} />
 }
 
 function RowCenterCenter({ className, ...props }: ComponentProps<'div'>) {
@@ -75,14 +73,14 @@ function ContentWrapper({ className, ...props }: ComponentProps<'div'>) {
   )
 }
 
-/** Title on the left, actions on the right; on mobile the actions drop below when there is no room. */
+/**
+ * Title on the left, actions on the right; the actions drop below when there is no room, at any
+ * width (the sidebar leaves tablets less room than phones).
+ */
 function TitleAndActionContainer({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
-      className={cn(
-        'flex items-center justify-between max-desktop:flex-wrap max-desktop:gap-2.5',
-        className
-      )}
+      className={cn('flex flex-wrap items-center justify-between gap-2.5', className)}
       {...props}
     />
   )
