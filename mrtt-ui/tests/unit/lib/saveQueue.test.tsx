@@ -15,6 +15,7 @@ import { useSaveRegistrationSection } from '@/library/question-mapped-form/useIn
 import { env } from '@/lib/env'
 import { dehydrateOptions } from '@/lib/offline/queryPersistence'
 import {
+  buildSave,
   discardSave,
   isLocalId,
   registerSaveQueue,
@@ -291,6 +292,48 @@ describe('new monitoring forms', () => {
   })
 })
 
+describe('buildSave', () => {
+  const answers: RegistrationAnswer[] = [{ question_id: '7.1', answer_value: 'yes' }]
+  const monitoring = { siteId: '1', section: 'costs', sectionTarget: 'monitors' as const }
+
+  it('describes a save against the current API, with its own id and time', () => {
+    const save = buildSave({
+      siteId: '1',
+      section: 'costs',
+      sectionTarget: 'interventions',
+      payload: answers,
+      offline: false
+    })
+
+    expect(save).toMatchObject({ api: API, siteId: '1', section: 'costs', payload: answers })
+    expect(save.saveId).toEqual(expect.any(String))
+    expect(save.savedAt).toEqual(expect.any(Number))
+    expect(save.monitorId).toBeUndefined()
+    expect(save.sentInBackground).toBe(false)
+  })
+
+  it('gives a new monitoring form a local id and keeps an opened one', () => {
+    const payload = { form_type: 'costs', answers: [] }
+
+    expect(isLocalId(buildSave({ ...monitoring, payload, offline: false }).monitorId)).toBe(true)
+    expect(buildSave({ ...monitoring, payload, monitorId: '9', offline: false }).monitorId).toBe(
+      '9'
+    )
+  })
+
+  it('marks a save made offline as sent in the background', () => {
+    const save = buildSave({
+      siteId: '1',
+      section: 'costs',
+      sectionTarget: 'interventions',
+      payload: answers,
+      offline: true
+    })
+
+    expect(save.sentInBackground).toBe(true)
+  })
+})
+
 describe('sendSave', () => {
   it('sends a save to the API it was made against, e.g. training', async () => {
     const variables: SaveVariables = {
@@ -301,7 +344,7 @@ describe('sendSave', () => {
       sectionTarget: 'interventions',
       payload: [],
       savedAt: 0,
-      queued: true
+      sentInBackground: true
     }
 
     await sendSave(variables)

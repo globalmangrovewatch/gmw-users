@@ -30,7 +30,7 @@ const variables = (overrides: Partial<SaveVariables> = {}): SaveVariables => ({
   sectionTarget: 'interventions',
   payload: [],
   savedAt: Date.now(),
-  queued: true,
+  sentInBackground: true,
   ...overrides
 })
 
