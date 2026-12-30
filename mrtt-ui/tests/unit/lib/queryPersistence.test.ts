@@ -8,6 +8,8 @@ import {
   CACHE_MAX_AGE_MS,
   clearPersistedQueries,
   dehydrateOptions,
+  dropQueriesKeepSaves,
+  markSavesSettled,
   mergePersistedClients,
   persister,
   removePersistedQueries,
@@ -15,6 +17,7 @@ import {
   setCacheOwner,
   setClearedElsewhereHandler,
   setEnvironmentSource,
+  setQueriesDroppedElsewhereHandler,
   subscribeToQueries,
   type StoredCache
 } from '@/lib/offline/queryPersistence'
@@ -78,8 +81,33 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+// A stored form save, as the save queue dehydrates it.
+const save = (saveId: string, status: 'pending' | 'error' = 'pending') => ({
+  mutationKey: ['save-registration-section'],
+  scope: { id: 'section-saves' },
+  state: {
+    context: undefined,
+    data: undefined,
+    error: null,
+    failureCount: 0,
+    failureReason: null,
+    isPaused: true,
+    status,
+    variables: { saveId },
+    submittedAt: NOW
+  }
+})
+
+const savesOf = (client?: PersistedClient) =>
+  client?.clientState.mutations.map(({ state }) => (state.variables as { saveId: string }).saveId)
+
+const withSaves = (client: PersistedClient, saves: ReturnType<typeof save>[]): PersistedClient => ({
+  ...client,
+  clientState: { ...client.clientState, mutations: saves }
+})
+
 describe('dehydrateOptions', () => {
-  it('keeps only loaded site and landscape queries, and no saves yet', () => {
+  it('keeps only loaded site and landscape queries', () => {
     const queryClient = new QueryClient()
     queryClient.setQueryData(['sites'], [])
     queryClient.setQueryData(['sites', '1', 'registration'], [])
@@ -95,6 +123,31 @@ describe('dehydrateOptions', () => {
       ['landscapes']
     ])
     expect(mutations).toEqual([])
+  })
+
+  it('keeps the form saves waiting or failed, not those sent', async () => {
+    const queryClient = new QueryClient()
+    const build = (mutationFn: () => Promise<unknown>) =>
+      queryClient
+        .getMutationCache()
+        .build(queryClient, {
+          mutationKey: ['save-registration-section'],
+          mutationFn,
+          retry: false
+        })
+        .execute(undefined)
+        .catch(() => {})
+    await build(() => Promise.resolve())
+    await build(() => Promise.reject(new Error('failed')))
+    await queryClient
+      .getMutationCache()
+      .build(queryClient, { mutationKey: ['other'], mutationFn: () => Promise.reject(new Error()) })
+      .execute(undefined)
+      .catch(() => {})
+
+    const { mutations } = dehydrate(queryClient, dehydrateOptions)
+
+    expect(mutations.map(({ state }) => state.status)).toEqual(['error'])
   })
 })
 
@@ -154,6 +207,30 @@ describe('mergePersistedClients', () => {
       ['sites', '2', 'registration'],
       ['sites']
     ])
+  })
+
+  it('keeps saves another tab stored, but not those this tab sent or discarded', () => {
+    const previous = withSaves(stored([]) as PersistedClient, [
+      save('other tab'),
+      save('sent here'),
+      save('still here')
+    ]) as StoredCache
+    markSavesSettled(['sent here'])
+    const next = withSaves(clientWith([]), [save('still here', 'error')])
+
+    const merged = mergePersistedClients(previous, next, MARIA)
+
+    expect(savesOf(merged)).toEqual(['other tab', 'still here'])
+    expect(merged.clientState.mutations[1]?.state.status).toBe('error')
+  })
+
+  it('never keeps saves stored for another user', () => {
+    const previous = withSaves(
+      stored([], { owner: 'other@example.com', environment: 'live' }) as PersistedClient,
+      [save('not maria’s')]
+    ) as StoredCache
+
+    expect(savesOf(mergePersistedClients(previous, clientWith([]), MARIA))).toEqual([])
   })
 
   it('drops a monitoring form no longer in its site’s list', () => {
@@ -222,6 +299,28 @@ describe('persister', () => {
 
     expect(storedKeys()).toEqual([['sites', '2']])
   })
+
+  it('drops every query, in memory and on the device, but keeps the saves', async () => {
+    store.set(KEY, withSaves(stored([{ key: ['sites', '1'], data: {} }]), [save('a', 'error')]))
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['sites'], ['site 1'])
+
+    await dropQueriesKeepSaves(queryClient)
+
+    expect(queryClient.getQueryCache().getAll()).toEqual([])
+    expect(storedKeys()).toEqual([])
+    expect(savesOf(store.get(KEY) as StoredCache)).toEqual(['a'])
+  })
+
+  it('never writes back a query that was waiting to be stored when they are dropped', async () => {
+    vi.useFakeTimers()
+    persister.persistClient(clientWith([{ key: ['sites', '1'], data: 'refused user' }]))
+
+    await dropQueriesKeepSaves(new QueryClient())
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(storedKeys() ?? []).toEqual([])
+  })
 })
 
 describe('other tabs', () => {
@@ -232,6 +331,20 @@ describe('other tabs', () => {
 
     await clearPersistedQueries()
     await vi.waitFor(() => expect(received).toEqual(['cleared']))
+    otherTab.close()
+  })
+
+  it('tells them to drop their queries, and drops this tab’s when another tab does', async () => {
+    const received: unknown[] = []
+    const otherTab = new BroadcastChannel('mrtt-query-cache')
+    otherTab.addEventListener('message', (event) => received.push(event.data))
+    const dropped = vi.fn<() => void>()
+    setQueriesDroppedElsewhereHandler(dropped)
+
+    await dropQueriesKeepSaves(new QueryClient())
+    await vi.waitFor(() => expect(received).toEqual(['queries-dropped']))
+    otherTab.postMessage('queries-dropped')
+    await vi.waitFor(() => expect(dropped).toHaveBeenCalled())
     otherTab.close()
   })
 
@@ -256,7 +369,7 @@ describe('restoreQueries', () => {
     store.set(KEY, stored([{ key: ['sites', '1', 'registration'], data: ['answer'] }]))
     const queryClient = new QueryClient()
 
-    await restoreQueries(queryClient, NOW)
+    await restoreQueries(queryClient, { now: NOW })
 
     expect(queryClient.getQueryData(['sites', '1', 'registration'])).toEqual(['answer'])
   })
@@ -268,7 +381,7 @@ describe('restoreQueries', () => {
     store.set(KEY, stored([{ key: ['sites', '1'], data: 'not maria’s' }], scope))
     const queryClient = new QueryClient()
 
-    await restoreQueries(queryClient, NOW)
+    await restoreQueries(queryClient, { now: NOW })
 
     expect(queryClient.getQueryData(['sites', '1'])).toBeUndefined()
   })
@@ -278,9 +391,36 @@ describe('restoreQueries', () => {
     store.set(KEY, stored([{ key: ['sites', '1'], data: 'maria’s' }]))
     const queryClient = new QueryClient()
 
-    await restoreQueries(queryClient, NOW)
+    await restoreQueries(queryClient, { now: NOW })
 
     expect(queryClient.getQueryData(['sites', '1'])).toBeUndefined()
+  })
+
+  it('restores saves even when starting online, without the API data', async () => {
+    store.set(KEY, {
+      ...withSaves(stored([{ key: ['sites', '1'], data: 'api data' }]), [save('waiting')]),
+      ...MARIA
+    })
+    const queryClient = new QueryClient()
+
+    await restoreQueries(queryClient, { includeQueries: false, now: NOW })
+
+    expect(queryClient.getQueryData(['sites', '1'])).toBeUndefined()
+    expect(
+      queryClient
+        .getMutationCache()
+        .getAll()
+        .map(({ state }) => state.isPaused)
+    ).toEqual([true])
+  })
+
+  it('restores saves older than the maximum age: they are never dropped for their age', async () => {
+    store.set(KEY, { ...withSaves(stored([]), [save('old')]), ...MARIA })
+    const queryClient = new QueryClient()
+
+    await restoreQueries(queryClient, { now: NOW + CACHE_MAX_AGE_MS + 1 })
+
+    expect(queryClient.getMutationCache().getAll()).toHaveLength(1)
   })
 
   it('leaves out queries older than the maximum age', async () => {
@@ -297,7 +437,7 @@ describe('restoreQueries', () => {
     )
     const queryClient = new QueryClient()
 
-    await restoreQueries(queryClient, NOW)
+    await restoreQueries(queryClient, { now: NOW })
 
     expect(queryClient.getQueryData(['sites', '1'])).toBeUndefined()
     expect(queryClient.getQueryData(['sites', '2'])).toBe('recent')

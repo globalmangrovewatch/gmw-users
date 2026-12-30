@@ -1,9 +1,11 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useState, type ComponentProps } from 'react'
 import { LuMenu } from 'react-icons/lu'
 
+import ConfirmPrompt from '@/components/ConfirmPrompt/ConfirmPrompt'
 import ContactForm from '@/components/contact'
 import LanguagePicker from '@/components/language-selector'
 import { useNavigationBlocker } from '@/components/NavigationBlocker/NavigationBlocker'
@@ -12,6 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useAuth } from '@/hooks/useAuth'
 import language from '@/language'
 import { cn } from '@/lib/cn'
+import { hasUnsyncedSaves } from '@/lib/offline/syncStatus'
 
 const itemClassName =
   'flex items-start rounded-sm px-1 text-[15px] font-normal capitalize text-text no-underline transition-colors hover:bg-brand-800/5 hover:text-brand-hover min-[1025px]:text-navy'
@@ -23,7 +26,9 @@ type HeaderMenuProps = Omit<ComponentProps<typeof PopoverContent>, 'children'>
 function HeaderMenu({ className, align = 'end', ...contentProps }: HeaderMenuProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isContactOpen, setIsContactOpen] = useState(false)
+  const [isUnsyncedPromptOpen, setIsUnsyncedPromptOpen] = useState(false)
   const router = useRouter()
+  const queryClient = useQueryClient()
   const { currentUser, logout } = useAuth()
   const { confirmNavigation } = useNavigationBlocker()
   const userName = currentUser?.name || currentUser?.email
@@ -36,8 +41,12 @@ function HeaderMenu({ className, align = 'end', ...contentProps }: HeaderMenuPro
 
   function handleLogoutOnClick() {
     setIsMenuOpen(false)
-    // Unsaved changes in a form are saved or discarded first.
-    confirmNavigation(logOut)
+    // Unsaved changes in a form are saved or discarded first. Logging out deletes the saves not
+    // synced yet from the device, so that is confirmed too.
+    confirmNavigation(() => {
+      if (hasUnsyncedSaves(queryClient)) setIsUnsyncedPromptOpen(true)
+      else logOut()
+    })
   }
 
   function handleContactUsClick() {
@@ -90,6 +99,14 @@ function HeaderMenu({ className, align = 'end', ...contentProps }: HeaderMenuPro
       </Popover>
       {/* Outside the popover, so the dialog stays open after the menu closes. */}
       <ContactForm isOpen={isContactOpen} setIsOpen={setIsContactOpen} />
+      <ConfirmPrompt
+        title={language.header.unsyncedLogoutPrompt.title}
+        promptText={language.header.unsyncedLogoutPrompt.description}
+        confirmButtonText={language.header.unsyncedLogoutPrompt.confirm}
+        isOpen={isUnsyncedPromptOpen}
+        setIsOpen={setIsUnsyncedPromptOpen}
+        onConfirm={logOut}
+      />
     </>
   )
 }

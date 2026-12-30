@@ -18,7 +18,7 @@ import {
 } from 'react'
 import { useDropzone, type Accept, type FileRejection } from 'react-dropzone'
 import { LuUpload, LuX } from 'react-icons/lu'
-import Map, { Layer, ScaleControl, Source, type MapRef } from 'react-map-gl/mapbox'
+import Map, { Layer, Marker, ScaleControl, Source, type MapRef } from 'react-map-gl/mapbox'
 
 import { gmwTokenTransform, MangroveExtentLayer, PlanetLayer } from '@/components/map/BasemapLayers'
 import drawStyles from '@/components/map/drawStyles'
@@ -26,6 +26,8 @@ import { DrawControls, ViewControls, type Basemap } from '@/components/map/MapCo
 import MapDrawControl from '@/components/MapDrawControl'
 import MapDrawInfo from '@/components/MapDrawInfo'
 import emptyFeatureCollection from '@/data/emptyFeatureCollection'
+import { useDeviceLocation } from '@/hooks/useDeviceLocation'
+import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import language from '@/language'
 import { cn } from '@/lib/cn'
 import { env } from '@/lib/env'
@@ -112,12 +114,20 @@ function ProjectAreaMap({
   const [error, setError] = useState<string>()
   const containerRef = useRef<HTMLDivElement>(null)
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
-  const [basemap, setBasemap] = useState<Basemap>(DEFAULT_BASEMAP)
+  const [pickedBasemap, setBasemap] = useState<Basemap>(DEFAULT_BASEMAP)
   // The picked Planet month; until one is picked, the newest.
   const [pickedPlanetMonth, setPickedPlanetMonth] = useState<string>()
   const [showExtent, setShowExtent] = useState(false)
-  const { data: canUsePlanet = false } = useQuery(planetQueries.availability())
+  const isOnline = useOnlineStatus()
+  const { data: planetAvailable = false } = useQuery(planetQueries.availability())
+  // Planet tiles come through this app's proxy and are never kept on the device, so offline they
+  // are not offered and satellite shows instead. The Mapbox content viewed online is kept
+  // (lib/offline/mapCache.ts).
+  const canUsePlanet = isOnline && planetAvailable
+  const basemap: Basemap =
+    !canUsePlanet && isPlanetBasemap(pickedBasemap) ? 'satellite' : pickedBasemap
   const planetBasemap = isPlanetBasemap(basemap) ? basemap : undefined
+  const { location, isLocating, locate } = useDeviceLocation()
   const planetMonthsQuery = useQuery({
     ...planetQueries.months(planetBasemap ?? 'planet-visual'),
     enabled: !!planetBasemap
@@ -253,11 +263,10 @@ function ProjectAreaMap({
     else void containerRef.current?.requestFullscreen()
   }
 
-  const onLocate = () => {
-    navigator.geolocation?.getCurrentPosition(({ coords }) => {
-      mapRef.current?.flyTo({ center: [coords.longitude, coords.latitude], zoom: 12 })
+  const onLocate = () =>
+    locate(({ longitude, latitude }) => {
+      mapRef.current?.flyTo({ center: [longitude, latitude], zoom: 15 })
     })
-  }
 
   return (
     <div className={cn('flex flex-col gap-2.5', className)} {...props}>
@@ -330,6 +339,15 @@ function ProjectAreaMap({
               setSelectedIds(features.flatMap(({ id }) => (id === undefined ? [] : [String(id)])))
             }
           />
+          {location ? (
+            <Marker longitude={location.longitude} latitude={location.latitude}>
+              <span
+                role='img'
+                aria-label={language.projectAreaMap.yourLocation}
+                className='block size-4 rounded-full border-2 border-white bg-blue-600 shadow-[0_0_0_6px_rgb(37_99_235/0.25)]'
+              />
+            </Marker>
+          ) : null}
           <ScaleControl position='bottom-left' style={scaleStyle} />
         </Map>
         <DrawControls
@@ -344,6 +362,7 @@ function ProjectAreaMap({
           isFullscreen={isFullscreen}
           onToggleFullscreen={onToggleFullscreen}
           onLocate={onLocate}
+          isLocating={isLocating}
           onZoomIn={() => mapRef.current?.zoomIn()}
           onZoomOut={() => mapRef.current?.zoomOut()}
           basemapSettings={{
@@ -361,6 +380,11 @@ function ProjectAreaMap({
           menuContainer={container}
         />
       </div>
+      {isOnline ? null : (
+        <p role='status' className='text-sm text-text'>
+          {language.projectAreaMap.offlineMapNote}
+        </p>
+      )}
       <MapDrawInfo
         polygons={siteAreaFeatureCollection.features.filter(isPolygon)}
         lineCount={uploadLineCount}

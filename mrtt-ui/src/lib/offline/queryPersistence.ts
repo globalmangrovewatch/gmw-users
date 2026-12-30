@@ -12,14 +12,17 @@ import {
 import { del, get, update } from 'idb-keyval'
 
 import { readProfile } from '@/lib/auth/storedProfile'
+import { SAVE_SECTION_MUTATION_KEY } from '@/lib/offline/syncStatus'
 
 // The API data kept on the device, so sites opened online can be filled in offline.
 //
 // - Only sites and landscapes are kept (the sites list, each opened site, its answers and
 //   monitoring forms, and the landscape names the overview shows). Nothing is downloaded in the
 //   background: only what the user opened online.
-// - Restored only when the app starts offline. Online, data comes from the API as before, so a
-//   form never shows answers from weeks ago and saves them over newer ones.
+// - API data is restored only when the app starts offline. Online, data comes from the API as
+//   before, so a form never shows answers from weeks ago and saves them over newer ones.
+// - Form saves not synced yet (waiting or failed) are stored too, and always restored: they are
+//   sent when requests can go out, and are never dropped for their age.
 // - Stored with its owner (the signed-in user) and environment (live or training), and restored
 //   only for the same user and environment. Nothing is stored without a signed-in user.
 // - Cleared on logout, when someone else signs in, and when the training mode changes, in every
@@ -30,7 +33,7 @@ import { readProfile } from '@/lib/auth/storedProfile'
 const KEY = 'mrtt-query-cache'
 
 // Bump by hand only when the shape of the stored data changes; a different buster drops what is
-// stored. Never per deploy: saves waiting to sync will be stored here too.
+// stored. Never per deploy: saves waiting to sync are stored here too.
 export const CACHE_BUSTER = '1'
 
 // Data older than this is not restored.
@@ -43,8 +46,10 @@ const PERSISTED_ROOTS = new Set(['sites', 'landscapes'])
 export const dehydrateOptions: DehydrateOptions = {
   shouldDehydrateQuery: (query) =>
     query.state.status === 'success' && PERSISTED_ROOTS.has(String(query.queryKey[0])),
-  // No saves wait to sync yet, so there are no mutations to store.
-  shouldDehydrateMutation: () => false
+  // Saves not synced yet; `registerSaveQueue` tells a restored save how to send itself.
+  shouldDehydrateMutation: (mutation) =>
+    mutation.options.mutationKey?.[0] === SAVE_SECTION_MUTATION_KEY &&
+    (mutation.state.status === 'pending' || mutation.state.status === 'error')
 }
 
 export type CacheScope = { owner: string; environment: string }
@@ -58,6 +63,28 @@ const startsWith = (queryKey: QueryKey, prefix: QueryKey) =>
   prefix.every((part, index) => queryKey[index] === part)
 
 type DehydratedQuery = PersistedClient['clientState']['queries'][number]
+type DehydratedMutation = PersistedClient['clientState']['mutations'][number]
+
+const saveIdOf = ({ state }: DehydratedMutation) =>
+  (state.variables as { saveId?: string } | undefined)?.saveId
+
+// Saves this tab sent, replaced or discarded. Another tab's saves stay stored, but these are
+// never brought back from what was stored before.
+const settledSaveIds = new Set<string>()
+
+export function markSavesSettled(saveIds: string[]) {
+  saveIds.forEach((saveId) => settledSaveIds.add(saveId))
+}
+
+// The saves in `next` plus stored ones this tab does not know about (made in another tab).
+function mergeMutations(previous: DehydratedMutation[], next: DehydratedMutation[]) {
+  const inNext = new Set(next.map(saveIdOf))
+  const others = previous.filter((mutation) => {
+    const saveId = saveIdOf(mutation)
+    return saveId !== undefined && !inNext.has(saveId) && !settledSaveIds.has(saveId)
+  })
+  return [...others, ...next]
+}
 
 const idsOf = (data: unknown) =>
   Array.isArray(data)
@@ -114,7 +141,11 @@ export function mergePersistedClients(
     ...scope,
     clientState: {
       ...next.clientState,
-      queries: pruneByLists([...kept, ...next.clientState.queries])
+      queries: pruneByLists([...kept, ...next.clientState.queries]),
+      mutations: mergeMutations(
+        usable ? previous.clientState.mutations : [],
+        next.clientState.mutations
+      )
     }
   }
 }
@@ -194,10 +225,16 @@ export const persister: Persister = {
 const channel =
   typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('mrtt-query-cache')
 let onClearedElsewhere: () => void = () => {}
+let onQueriesDroppedElsewhere: () => void = () => {}
 
 /** What to do when another tab clears the stored data (drop this tab's cache too). */
 export function setClearedElsewhereHandler(handler: () => void) {
   onClearedElsewhere = handler
+}
+
+/** What to do when another tab drops the stored API data but keeps the saves. */
+export function setQueriesDroppedElsewhereHandler(handler: () => void) {
+  onQueriesDroppedElsewhere = handler
 }
 
 function stopWriting() {
@@ -208,11 +245,23 @@ function stopWriting() {
 }
 
 channel?.addEventListener('message', (event: MessageEvent) => {
+  if (event.data === 'queries-dropped') {
+    stopWriting()
+    onQueriesDroppedElsewhere()
+    return
+  }
   if (event.data !== 'cleared') return
   stopWriting()
   owner = null
   onClearedElsewhere()
 })
+
+/** Writes what is waiting to be written now, e.g. before an offline page load. */
+export async function flushPersistedQueries(): Promise<void> {
+  if (timer) clearTimeout(timer)
+  flush()
+  await writing
+}
 
 export async function clearPersistedQueries(): Promise<void> {
   stopWriting()
@@ -224,6 +273,18 @@ export async function clearPersistedQueries(): Promise<void> {
       console.warn('Could not clear the stored API data', error)
     }
   })
+}
+
+/**
+ * Drops the API data, in memory, on the device and in the other tabs, keeping only the saves not
+ * synced yet: the API refused the token, so nothing it returned stays readable on the device.
+ */
+export async function dropQueriesKeepSaves(queryClient: QueryClient): Promise<void> {
+  // A write already waiting holds the data being dropped.
+  stopWriting()
+  channel?.postMessage('queries-dropped')
+  queryClient.removeQueries()
+  await removePersistedQueries([])
 }
 
 /** Drops stored queries under `prefix`, e.g. a site the API now refuses. */
@@ -247,13 +308,17 @@ export function removePersistedQueries(prefix: QueryKey): Promise<void> {
 
 /**
  * Puts the stored data back into the query cache, if it belongs to the user of the stored
- * profile and the current environment. Data older than the maximum age is left out.
+ * profile and the current environment: always the saves not synced yet, and the API data when
+ * `includeQueries` (starting offline). API data older than the maximum age is left out.
  */
-export async function restoreQueries(queryClient: QueryClient, now = Date.now()): Promise<void> {
+export async function restoreQueries(
+  queryClient: QueryClient,
+  { includeQueries = true, now = Date.now() }: { includeQueries?: boolean; now?: number } = {}
+): Promise<void> {
   try {
     const stored = await readStored()
     if (!stored) return
-    if (stored.buster !== CACHE_BUSTER || now - stored.timestamp > CACHE_MAX_AGE_MS) {
+    if (stored.buster !== CACHE_BUSTER) {
       await clearPersistedQueries()
       return
     }
@@ -263,10 +328,19 @@ export async function restoreQueries(queryClient: QueryClient, now = Date.now())
       !sameScope(stored, { owner: profile.user.email, environment: readEnvironment() })
     )
       return
+    const isFresh = now - stored.timestamp <= CACHE_MAX_AGE_MS
     hydrate(queryClient, {
-      ...stored.clientState,
-      queries: stored.clientState.queries.filter(
-        ({ state }) => now - state.dataUpdatedAt <= CACHE_MAX_AGE_MS
+      queries:
+        includeQueries && isFresh
+          ? stored.clientState.queries.filter(
+              ({ state }) => now - state.dataUpdatedAt <= CACHE_MAX_AGE_MS
+            )
+          : [],
+      // A save that was being sent when the page closed is sent again: it waits like the others.
+      mutations: stored.clientState.mutations.map((mutation) =>
+        mutation.state.status === 'pending'
+          ? { ...mutation, state: { ...mutation.state, isPaused: true } }
+          : mutation
       )
     })
   } catch (error) {

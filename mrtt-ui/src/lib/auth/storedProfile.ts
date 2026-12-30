@@ -1,11 +1,13 @@
-import { del, get, set } from 'idb-keyval'
+import { del, get, set, update } from 'idb-keyval'
 
 import type { SSOUser } from '@/hooks/sso'
 
 // The signed-in user's profile, kept on the device so the app can start signed in while
 // offline. Only the profile and the sign-in time are stored, never the bearer token: offline
 // the app makes no API calls, and back online the SSO check gets a fresh token.
-export type StoredProfile = { user: SSOUser; signedInAt: number }
+// `rejected`: the API refused this user's token, so the profile no longer starts an offline
+// session; it is kept only to restore their saves not synced yet once they sign in online again.
+export type StoredProfile = { user: SSOUser; signedInAt: number; rejected?: boolean }
 
 const KEY = 'mrtt-signed-in-profile'
 
@@ -23,9 +25,9 @@ const toProfileUser = ({ name, email, organization }: SSOUser): SSOUser => ({
 
 const parse = (value: unknown): StoredProfile | null => {
   if (!value || typeof value !== 'object') return null
-  const { user, signedInAt } = value as Partial<StoredProfile>
+  const { user, signedInAt, rejected } = value as Partial<StoredProfile>
   if (!user || !isString(user.email) || typeof signedInAt !== 'number') return null
-  return { user: toProfileUser(user), signedInAt }
+  return { user: toProfileUser(user), signedInAt, ...(rejected === true ? { rejected } : {}) }
 }
 
 // Storage can be unavailable (private browsing, blocked IndexedDB). Losing the profile only
@@ -46,6 +48,18 @@ export async function readProfile(now = Date.now()): Promise<StoredProfile | nul
   } catch (error) {
     console.warn('Could not read the signed-in profile', error)
     return null
+  }
+}
+
+/** The API refused the token: the profile stops starting offline sessions until a new sign-in. */
+export async function markProfileRejected(): Promise<void> {
+  try {
+    await update(KEY, (value) => {
+      const profile = parse(value)
+      return profile ? ({ ...profile, rejected: true } satisfies StoredProfile) : value
+    })
+  } catch (error) {
+    console.warn('Could not update the signed-in profile', error)
   }
 }
 

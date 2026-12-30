@@ -3,7 +3,9 @@
 import { useSyncExternalStore } from 'react'
 
 import { env } from '@/lib/env'
-import { clearQueryCache } from '@/lib/queryClient'
+import { isNetworkOnline } from '@/lib/offline/connection'
+import { hasUnsyncedSaves } from '@/lib/offline/syncStatus'
+import { clearQueryCache, getQueryClient } from '@/lib/queryClient'
 
 // Training mode sends MRTT API requests to a separate training API instead of the real one, so
 // users can practise without touching real sites. It is remembered per browser.
@@ -33,6 +35,10 @@ export const isTrainingMode = () => enabled
 
 export function setTrainingMode(next: boolean) {
   if (next && !isTrainingAvailable()) return
+  // Switching clears the API data on the device, which offline could not be loaded again.
+  if (!isNetworkOnline()) return
+  // Saves not synced yet belong to this environment, and switching would drop them.
+  if (hasUnsyncedSaves(getQueryClient())) return
   if (next === enabled) return
   enabled = next
   try {
