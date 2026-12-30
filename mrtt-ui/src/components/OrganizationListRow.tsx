@@ -17,14 +17,18 @@ type OrganizationListRowProps = ComponentProps<'li'> & {
 
 /** An organization the user doesn't belong to, with its admins and a button to ask to join. */
 function OrganizationListRow({
-  organization: { organization_name, admins = [] },
+  organization: { organization_name, admins },
   isJoinRequested,
   isRequesting = false,
   onRequestToJoin,
   className,
   ...props
 }: OrganizationListRowProps) {
-  const adminNames = admins.map(({ name }) => name).filter(Boolean)
+  // The first admin by name, the rest as a count (their names show on hover).
+  const [firstAdmin, ...otherAdmins] = (admins ?? []).map(({ name }) => name).filter(Boolean)
+  // `undefined` means the admins aren't known (yet), so nothing shows; `null` or none means
+  // there are none to show.
+  const hasNoAdmins = admins !== undefined && !firstAdmin
   const label = isJoinRequested
     ? pageLanguage.joinRequestedLabel(organization_name)
     : pageLanguage.requestToJoin(organization_name)
@@ -38,8 +42,21 @@ function OrganizationListRow({
             <strong>{pageLanguage.joinRequested}</strong> {pageLanguage.joinRequestedDetails}
           </span>
         ) : null}
-        {adminNames.length ? (
-          <span className='text-sm leading-5 text-grey-600'>{adminNames.join(' | ')}</span>
+        {firstAdmin ? (
+          <span className='flex items-center gap-1 text-sm leading-5 text-grey-600'>
+            <span>{firstAdmin}</span>
+            {otherAdmins.length ? (
+              <>
+                <span aria-hidden>|</span>
+                <span title={otherAdmins.join(', ')}>
+                  {pageLanguage.moreAdmins(otherAdmins.length)}
+                </span>
+              </>
+            ) : null}
+          </span>
+        ) : null}
+        {hasNoAdmins ? (
+          <span className='text-sm leading-5 text-grey-600 italic'>{pageLanguage.noAdmins}</span>
         ) : null}
       </div>
       <button
