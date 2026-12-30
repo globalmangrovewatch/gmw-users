@@ -17,7 +17,7 @@ vi.mock('@/components/QuestionNav', () => ({
     return null
   }
 }))
-vi.mock('next/navigation', () => ({ useParams: () => ({ siteId: '42' }) }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/sites/42/form/site-interventions' }))
 
 const jsonResponse = (body: unknown) =>
   new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })

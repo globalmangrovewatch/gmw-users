@@ -29,7 +29,7 @@ vi.mock('@/components/QuestionNav', async () => {
   }
 })
 vi.mock('next/navigation', () => ({
-  useParams: () => ({ siteId: '42' }),
+  usePathname: () => '/sites/42/form/a-section',
   useRouter: () => ({ push: vi.fn<(href: string) => void>() })
 }))
 // The site area map needs WebGL.

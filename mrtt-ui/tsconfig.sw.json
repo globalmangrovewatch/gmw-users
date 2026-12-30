@@ -1,0 +1,11 @@
+{
+  // The service worker runs in a worker, not a page: it gets the webworker types instead of the DOM.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["esnext", "webworker"],
+    "types": [],
+    "incremental": false
+  },
+  "include": ["src/sw.ts"],
+  "exclude": ["node_modules"]
+}

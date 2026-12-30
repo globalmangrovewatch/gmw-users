@@ -1,6 +1,5 @@
 'use client'
 
-import { useParams } from 'next/navigation'
 import { useCallback, useState } from 'react'
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form'
 
@@ -27,6 +26,7 @@ import AddProjectFunderNamesRow from './AddProjectFunderNamesRow'
 import BreakdownOfCostRow, { currencyOptions } from './BreakdownOfCostRow'
 import PercentageSplitOfActivitiesRow from './PercentageSplitOfActivitiesRow'
 import ProjectFunderNamesRow from './ProjectFunderNamesRow'
+import { useSiteId } from '@/lib/siteRoute'
 
 type MultiselectAnswer = {
   selectedValues?: string[]
@@ -68,7 +68,7 @@ function CostsForm() {
   const form = useFormContext<RegistrationFormValues>()
   const { control } = form
   const errors = form.formState.errors
-  const { siteId } = useParams<{ siteId: string }>()
+  const siteId = useSiteId()
   const [hasEndDate, setHasEndDate] = useState(false)
   const [showAddFunderRow, setShowAddFunderRow] = useState(false)
 

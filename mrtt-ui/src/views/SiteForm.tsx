@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { useParams, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useForm, useFormContext } from 'react-hook-form'
 import { z } from 'zod'
@@ -28,6 +28,7 @@ import language from '@/language'
 import { landscapeQueries } from '@/queries/landscapes'
 import { siteQueries, useCreateSite, useUpdateSite } from '@/queries/sites'
 import type { Privacy } from '@/types/api'
+import { useSiteRoute } from '@/lib/siteRoute'
 
 const pageLanguage = language.pages.siteform
 const { nameRequired, landscapeRequired } = pageLanguage.validation
@@ -64,7 +65,7 @@ const sectionVisibility = (defaultSectionPrivacy: Privacy) => ({
 /** Creates a site (`/sites/new`) or edits its name and landscape (`/sites/:id/edit`). */
 function SiteForm() {
   const [isSubmitError, setIsSubmitError] = useState(false)
-  const { siteId } = useParams<{ siteId?: string }>()
+  const { siteId } = useSiteRoute()
   const isNewSite = !siteId
   const router = useRouter()
   // The site's registration answers form, cleared once a new site is created.

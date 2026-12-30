@@ -8,7 +8,7 @@ import SiteBackgroundForm from './SiteBackgroundForm'
 import FormWrapperProvider from './FormWrapper/FormWrapperProvider'
 
 vi.mock('./QuestionNav', () => ({ default: () => null }))
-vi.mock('next/navigation', () => ({ useParams: () => ({ siteId: SITE_ID }) }))
+vi.mock('next/navigation', () => ({ usePathname: () => `/sites/${SITE_ID}/form/site-background` }))
 
 const API_URL = 'http://api.test'
 const SITE_ID = '42'

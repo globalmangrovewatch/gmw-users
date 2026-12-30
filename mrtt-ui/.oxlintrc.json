@@ -21,12 +21,36 @@
     // yup's `.when({ is, then, otherwise })` API is not a thenable.
     "unicorn/no-thenable": "off",
     "no-console": ["warn", { "allow": ["warn", "error"] }],
+    // Offline, the service worker serves a page cached for one site at another site's URL, and the
+    // page keeps the route params it was rendered with. Site ids come from the URL instead.
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "next/navigation",
+            "importNames": ["useParams"],
+            "message": "Use useSiteId() / useSiteRoute() from @/lib/siteRoute: cached offline pages keep stale route params."
+          }
+        ]
+      }
+    ],
     "no-unused-vars": [
       "warn",
       { "varsIgnorePattern": "^_", "argsIgnorePattern": "^_", "caughtErrors": "none" }
     ]
   },
   "overrides": [
+    {
+      // Organization and landscape pages are not available offline, so their params are safe.
+      "files": [
+        "src/views/OrganizationForm.tsx",
+        "src/views/LandscapeForm.tsx",
+        "src/views/ManageOrganizationUsers.tsx",
+        "src/views/NewOrganizationUser.tsx"
+      ],
+      "rules": { "no-restricted-imports": "off" }
+    },
     {
       "files": ["scripts/**"],
       "rules": { "no-console": "off" }

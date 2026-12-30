@@ -1,6 +1,5 @@
 'use client'
 
-import { useParams } from 'next/navigation'
 import { useCallback, useMemo, useState } from 'react'
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form'
 
@@ -37,6 +36,7 @@ import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/
 
 import AddMangroveAssociatedSpeciesRow from './AddMangroveAssociatedSpeciesRow'
 import MangroveAssociatedSpeciesRow from './MangroveAssociatedSpeciesRow'
+import { useSiteId } from '@/lib/siteRoute'
 
 type Material = 'seed' | 'propagule'
 
@@ -115,7 +115,7 @@ function SiteInterventionsForm() {
   const form = useFormContext<RegistrationFormValues>()
   const { control } = form
   const errors = form.formState.errors
-  const { siteId } = useParams<{ siteId: string }>()
+  const siteId = useSiteId()
   const [showAddAssociatedSpeciesRow, setShowAddAssociatedSpeciesRow] = useState(false)
 
   const {

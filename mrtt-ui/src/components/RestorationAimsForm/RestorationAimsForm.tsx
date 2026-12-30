@@ -1,6 +1,5 @@
 'use client'
 
-import { useParams } from 'next/navigation'
 import { useFormContext, useWatch } from 'react-hook-form'
 
 import { FormLayout, FormQuestionDiv } from '@/components/form/layout'
@@ -18,6 +17,7 @@ import { useInitializeQuestionMappedForm } from '@/library/question-mapped-form/
 
 import RestorationAimsCheckboxGroupWithLabel from './RestorationAimsCheckboxGroupWithLabel'
 import type { AimFieldName } from './types'
+import { useSiteId } from '@/lib/siteRoute'
 
 const aimQuestions: { fieldName: AimFieldName; required: boolean }[] = [
   { fieldName: 'ecologicalAims', required: true },
@@ -28,7 +28,7 @@ const aimQuestions: { fieldName: AimFieldName; required: boolean }[] = [
 function RestorationAimsForm() {
   const form = useFormContext<RegistrationFormValues>()
   const errors = form.formState.errors
-  const { siteId } = useParams<{ siteId: string }>()
+  const siteId = useSiteId()
   // Stakeholders are answered in Site background (2.1).
   const stakeholders = useWatch({ control: form.control, name: 'stakeholders' }) ?? []
 

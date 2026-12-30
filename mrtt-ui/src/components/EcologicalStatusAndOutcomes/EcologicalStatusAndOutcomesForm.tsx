@@ -1,7 +1,6 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'next/navigation'
 import { useCallback, useMemo } from 'react'
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form'
 
@@ -36,6 +35,7 @@ import { siteQueries } from '@/queries/sites'
 import type { RegistrationAnswer } from '@/types/api'
 
 import EcologicalOutcomesRow from './EcologicalOutcomesRow'
+import { useSiteId } from '@/lib/siteRoute'
 
 type SelectQuestion =
   | 'mangroveAreaIncrease'
@@ -80,7 +80,7 @@ function EcologicalStatusAndOutcomesForm() {
   const form = useFormContext<RegistrationFormValues>()
   const { control } = form
   const errors = form.formState.errors
-  const { siteId } = useParams<{ siteId: string }>()
+  const siteId = useSiteId()
   const monitoringFormId = useMonitoringFormId()
 
   const {

@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 
 import DownloadDataMenu from '@/components/DownloadDataMenu'
 import LoadingIndicator from '@/components/LoadingIndicator'
+import { OfflineMessage, offlineLanguage } from '@/components/OfflineGuards'
+import { Button } from '@/components/ui/button'
 import {
   ButtonContainer,
   ContentWrapper,
@@ -13,6 +15,7 @@ import {
 import { toast } from '@/components/ui/toast'
 import { ItemSubTitle, ItemTitle, ButtonLink, PageTitle } from '@/components/ui/typography'
 import { useLoadErrorToast } from '@/hooks/useLoadErrorToast'
+import { useRequestsOnline } from '@/hooks/useOnlineStatus'
 import language from '@/language'
 import { saveBlob } from '@/lib/download'
 import { useTrainingMode } from '@/lib/trainingMode'
@@ -38,9 +41,10 @@ const formatDate = (date: string) =>
   new Date(date).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })
 
 function Sites() {
-  const { data: sites = [], isPending, error } = useQuery(siteQueries.list())
+  const { data: sites = [], isPending, fetchStatus, error } = useQuery(siteQueries.list())
   useLoadErrorToast(error)
   const isTraining = useTrainingMode()
+  const isOnline = useRequestsOnline()
 
   const handleDownload = (publicOnly: boolean) => {
     downloadAllSitesReport(publicOnly)
@@ -48,6 +52,14 @@ function Sites() {
       .catch(() => toast.error(language.error.apiLoad))
   }
 
+  // Offline with no sites list on the device: it was never opened online.
+  if (isPending && fetchStatus === 'paused') {
+    return (
+      <OfflineMessage title={offlineLanguage.notOpenedTitle}>
+        {offlineLanguage.sitesNotOpened}
+      </OfflineMessage>
+    )
+  }
   if (isPending) return <LoadingIndicator />
 
   return (
@@ -56,7 +68,14 @@ function Sites() {
         <PageTitle>{pageLanguage.title}</PageTitle>
         <ButtonContainer>
           <DownloadDataMenu label={pageLanguage.downloadSites} onSelect={handleDownload} />
-          <ButtonLink href='/sites/new'>{pageLanguage.newSiteButton}</ButtonLink>
+          {isOnline ? (
+            <ButtonLink href='/sites/new'>{pageLanguage.newSiteButton}</ButtonLink>
+          ) : (
+            // Sites cannot be created offline.
+            <Button disabled title={offlineLanguage.unavailableTitle}>
+              {pageLanguage.newSiteButton}
+            </Button>
+          )}
         </ButtonContainer>
       </TitleAndActionContainer>
       {sites.length ? (

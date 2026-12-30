@@ -21,7 +21,13 @@ import { registrationSchema, type RegistrationFormValues } from '@/forms/schemas
 import language from '@/language'
 
 vi.mock('@/components/QuestionNav', () => ({ default: () => null }))
-vi.mock('next/navigation', () => ({ useParams: () => ({ siteId: '42' }) }))
+let pathname = '/sites/42/form/a-section'
+vi.mock('next/navigation', () => ({
+  // The params the page was rendered with. Offline, the service worker can serve a page cached
+  // for another site, so the forms must take the site from the URL instead.
+  useParams: () => ({ siteId: '42' }),
+  usePathname: () => pathname
+}))
 // The site area map needs WebGL; these tests are about the questions around it.
 vi.mock('next/dynamic', () => ({ default: () => () => null }))
 // Species come from the API stub below; the fallback lists would only add checkboxes.
@@ -121,6 +127,19 @@ describe('section forms', () => {
     vi.unstubAllGlobals()
     fetchMock.mockReset()
     answers = []
+    pathname = '/sites/42/form/a-section'
+  })
+
+  it('loads the site in the URL, not the one the cached page was rendered with', async () => {
+    pathname = '/sites/77/form/project-details'
+    renderSection(<ProjectDetailsForm />)
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Test site - 77' })
+    ).toBeInTheDocument()
+    expect(fetchMock.mock.calls.map(([url]) => url)).not.toContainEqual(
+      expect.stringContaining('/sites/42/')
+    )
   })
 
   describe('ProjectDetailsForm', () => {

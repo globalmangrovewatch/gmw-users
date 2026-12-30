@@ -2,6 +2,7 @@
 
 import type { ComponentProps } from 'react'
 
+import ConnectionStatus from '@/components/ConnectionStatus'
 import Header from '@/components/header'
 import MobileFooter from '@/components/MobileFooter/MobileFooter'
 import TrainingEnvironmentFrame from '@/components/TrainingEnvironmentFrame'
@@ -37,7 +38,10 @@ function GlobalLayout({ children, isLanding = false, className, ...props }: Glob
         )}
         {...props}>
         <Header />
-        <main className='mt-header mb-5'>{children}</main>
+        <main className='mt-header mb-5'>
+          <ConnectionStatus />
+          {children}
+        </main>
         {isLoggedIn && <MobileFooter />}
       </div>
     </TrainingEnvironmentFrame>

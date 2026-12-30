@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { useParams, usePathname, useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   useCallback,
   useEffect,
@@ -46,8 +46,10 @@ import { setLoadedValue, useHasUnsavedChanges } from '@/library/question-mapped-
 import { useSaveRegistrationSection } from '@/library/question-mapped-form/useInitializeQuestionMappedForm'
 import { getSiteProgress } from '@/library/siteProgress'
 import useMonitoringFormId from '@/library/useMonitoringFormId'
+import { useServerMonitorId } from '@/lib/offline/saveQueue'
 import { siteQueries, useUpdateSite } from '@/queries/sites'
 import type { Privacy } from '@/types/api'
+import { useSiteId } from '@/lib/siteRoute'
 
 const componentLanguage = language.questionNav
 
@@ -103,7 +105,7 @@ function QuestionNav({
   ...props
 }: QuestionNavProps) {
   const [isPrivacySaveError, setIsPrivacySaveError] = useState(false)
-  const { siteId } = useParams<{ siteId: string }>()
+  const siteId = useSiteId()
   const monitorIdUrl = useMonitoringFormId()
   const currentSectionNameIndex = SECTION_NAMES.indexOf(currentSection)
   const isFormPrivacyDisabled = currentSection === 'project-details'
@@ -135,8 +137,17 @@ function QuestionNav({
     section: sectionPayload ?? '',
     // Only null on a URL that isn't a section page, where QuestionNav isn't rendered.
     sectionTarget: sectionTarget ?? 'interventions',
-    monitorId: monitorIdUrl
+    monitorId: monitorIdUrl,
+    // Later saves of a new monitoring form update it, also after a reload.
+    onNewMonitorId: (monitorId) => router.replace(`${pathname}/${monitorId}`)
   })
+
+  // A monitoring form created offline shows its server id once it synced.
+  const serverMonitorId = useServerMonitorId(monitorIdUrl)
+  useEffect(() => {
+    if (!monitorIdUrl || serverMonitorId === monitorIdUrl) return
+    router.replace(pathname.replace(new RegExp(`/${monitorIdUrl}$`), `/${serverMonitorId}`))
+  }, [monitorIdUrl, serverMonitorId, pathname, router])
 
   const { data: monitorForms } = useGetMonitorsForms({
     siteId,
@@ -175,8 +186,9 @@ function QuestionNav({
     hasUnsavedChanges,
     save: async () => {
       const saved = await save(sectionPayload ?? '')
-      if (saved) toast.success('Section saved')
-      return saved
+      // A queued save already said it was saved on the device.
+      if (saved === 'sent') toast.success('Section saved')
+      return saved !== false
     }
   })
 
@@ -224,7 +236,7 @@ function QuestionNav({
       const saved = await save(sectionPayload ?? '')
       if (!saved) return
 
-      toast.success('Section saved')
+      if (saved === 'sent') toast.success('Section saved')
       router.push(to)
     },
     [router, save, sectionPayload]

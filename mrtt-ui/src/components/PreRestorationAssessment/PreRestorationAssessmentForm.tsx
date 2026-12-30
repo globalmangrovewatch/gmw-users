@@ -1,6 +1,5 @@
 'use client'
 
-import { useParams } from 'next/navigation'
 import { useCallback, useState } from 'react'
 import { useFieldArray, useFormContext, useWatch, type FieldPath } from 'react-hook-form'
 
@@ -33,6 +32,7 @@ import type { RegistrationAnswer } from '@/types/api'
 
 import AddPhysicalMeasurementRow from './AddPhysicalMeasurementRow'
 import PhysicalMeasurementRow from './PhysicalMeasurementRow'
+import { useSiteId } from '@/lib/siteRoute'
 
 type SelectQuestion =
   | 'mangrovesPreviouslyOccured'
@@ -60,7 +60,7 @@ function PreRestorationAssessmentForm() {
   const form = useFormContext<RegistrationFormValues>()
   const { control } = form
   const errors = form.formState.errors
-  const { siteId } = useParams<{ siteId: string }>()
+  const siteId = useSiteId()
 
   const {
     fields: speciesCompositionFields,

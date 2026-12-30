@@ -7,6 +7,7 @@ import TrainingEnvironmentFrame from '@/components/TrainingEnvironmentFrame'
 import language from '@/language'
 import { api } from '@/lib/api'
 import { env } from '@/lib/env'
+import { SAVE_SECTION_MUTATION_KEY } from '@/lib/offline/syncStatus'
 import { getQueryClient } from '@/lib/queryClient'
 import { isTrainingMode, setTrainingMode } from '@/lib/trainingMode'
 import { siteQueries, useCreateSite } from '@/queries/sites'
@@ -33,7 +34,31 @@ beforeEach(() => {
 afterEach(() => {
   setTrainingApiUrl(TRAINING_API_URL)
   vi.unstubAllGlobals()
+  getQueryClient().getMutationCache().clear()
 })
+
+// A form save that failed to sync: it stays until retried or discarded.
+const addFailedSave = async () => {
+  const client = getQueryClient()
+  await act(() =>
+    client
+      .getMutationCache()
+      .build(client, {
+        mutationKey: [SAVE_SECTION_MUTATION_KEY, '1', 'costs'],
+        mutationFn: () => Promise.reject(new Error('Server error')),
+        retry: false
+      })
+      .execute(undefined)
+      .catch(() => {})
+  )
+}
+
+const renderSettings = () =>
+  render(<SidebarSettings />, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={getQueryClient()}>{children}</QueryClientProvider>
+    )
+  })
 
 describe('training mode', () => {
   it('sends API requests to the training API while on', async () => {
@@ -50,6 +75,19 @@ describe('training mode', () => {
     setTrainingMode(true)
     expect(window.localStorage.getItem('mrtt-training-mode')).toBe('true')
     expect(getQueryClient().getQueryData(['sites'])).toBeUndefined()
+  })
+
+  it('does not switch offline, where the cleared data could not be loaded again', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    setTrainingMode(true)
+    expect(isTrainingMode()).toBe(false)
+    vi.restoreAllMocks()
+  })
+
+  it('does not switch while form saves are not synced, which belong to this environment', async () => {
+    await addFailedSave()
+    setTrainingMode(true)
+    expect(isTrainingMode()).toBe(false)
   })
 
   it('stays off and keeps the real API when no training API is configured', async () => {
@@ -133,15 +171,52 @@ describe('TrainingEnvironmentFrame', () => {
 describe('SidebarSettings', () => {
   const dialog = language.trainingEnvironment.dialog
 
+  it('disables the training switch offline and says why', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    renderSettings()
+
+    const toggle = screen.getByRole('switch', { name: language.sidebar.trainingEnvironment })
+    expect(toggle).toHaveAttribute('aria-disabled', 'true')
+    expect(toggle).toHaveAccessibleDescription(language.sidebar.trainingUnavailableOffline)
+    vi.restoreAllMocks()
+  })
+
+  it('disables the dialog button when the connection drops while it is open', async () => {
+    const user = userEvent.setup()
+    renderSettings()
+    await user.click(screen.getByRole('switch', { name: language.sidebar.trainingEnvironment }))
+    const dialogElement = await screen.findByRole('dialog')
+
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    act(() => {
+      window.dispatchEvent(new Event('offline'))
+    })
+
+    expect(within(dialogElement).getByRole('button', { name: dialog.access })).toBeDisabled()
+    vi.restoreAllMocks()
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+  })
+
+  it('disables the training switch while changes are not synced and says why', async () => {
+    await addFailedSave()
+    renderSettings()
+
+    const toggle = screen.getByRole('switch', { name: language.sidebar.trainingEnvironment })
+    expect(toggle).toHaveAttribute('aria-disabled', 'true')
+    expect(toggle).toHaveAccessibleDescription(language.sidebar.trainingUnavailableUnsynced)
+  })
+
   it('hides the training switch when no training API is configured', () => {
     setTrainingApiUrl(undefined)
-    render(<SidebarSettings />)
+    renderSettings()
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
   })
 
   it('opens the training dialog from the switch and only changes mode from its button', async () => {
     const user = userEvent.setup()
-    render(<SidebarSettings />)
+    renderSettings()
     const toggle = screen.getByRole('switch', { name: language.sidebar.trainingEnvironment })
 
     expect(toggle).not.toBeChecked()
@@ -176,7 +251,7 @@ describe('SidebarSettings', () => {
 
   it('swaps to the about text from Learn more, in the same dialog, and back', async () => {
     const user = userEvent.setup()
-    render(<SidebarSettings />)
+    renderSettings()
     await user.click(screen.getByRole('switch', { name: language.sidebar.trainingEnvironment }))
     const dialogElement = await screen.findByRole('dialog', {
       name: language.trainingEnvironment.title
@@ -201,7 +276,7 @@ describe('SidebarSettings', () => {
   it('leaves training mode from the dialog', async () => {
     const user = userEvent.setup()
     act(() => setTrainingMode(true))
-    render(<SidebarSettings />)
+    renderSettings()
 
     await user.click(screen.getByRole('switch', { name: language.sidebar.trainingEnvironment }))
     const dialogElement = await screen.findByRole('dialog', {
@@ -223,7 +298,7 @@ describe('SidebarSettings', () => {
 
   it('closes without changing mode', async () => {
     const user = userEvent.setup()
-    render(<SidebarSettings />)
+    renderSettings()
 
     await user.click(screen.getByRole('switch', { name: language.sidebar.trainingEnvironment }))
     await user.click(await screen.findByRole('button', { name: 'Close dialog' }))
