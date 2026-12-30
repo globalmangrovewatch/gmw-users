@@ -9,6 +9,7 @@ import type { MonitoringPayload } from '@/library/mapDataForApi'
 import { createClient, isApiError } from '@/lib/api'
 import { markSavesSettled } from '@/lib/offline/queryPersistence'
 import { SAVE_SECTION_MUTATION_KEY } from '@/lib/offline/syncStatus'
+import { getApiUrl } from '@/lib/trainingMode'
 import { siteKeys } from '@/queries/sites'
 import type { Id, MonitoringForm, RegistrationAnswer } from '@/types/api'
 
@@ -30,21 +31,60 @@ export const isLocalId = (id: string | undefined): id is string =>
   !!id && id.startsWith(LOCAL_ID_PREFIX)
 export const newLocalId = () => `${LOCAL_ID_PREFIX}${crypto.randomUUID()}`
 
+/** One section save, with everything needed to send it later (after a reload, from another tab). */
 export type SaveVariables = {
-  /** Identifies the save across reloads and tabs. */
+  /** Identifies the save across reloads and tabs, for Retry and Discard. */
   saveId: string
-  /** Base URL of the API the save was made against. */
+  /** Base URL of the API the save was made against (live or training), where it is sent. */
   api: string
   siteId: string
   /** The section's key in `questionMapping` (the monitoring form type for monitoring forms). */
   section: string
+  /** Where the answers go: the site's registration answers or a monitoring form. */
   sectionTarget: SectionTarget
   /** A monitoring form: its server id, or a local id for one created offline. */
   monitorId?: string
+  /** The answers in the API's format, taken when the user saved. */
   payload: RegistrationAnswer[] | MonitoringPayload
+  /** When the user saved. Shown in the sync details; old saves get a warning. */
   savedAt: number
-  /** Made while requests could not be sent: it waited on the device. */
-  queued: boolean
+  /**
+   * Sent with no form open to show an error (saved offline, or retried from the sync details):
+   * a failure shows a toast instead.
+   */
+  sentInBackground: boolean
+}
+
+type NewSave = Pick<SaveVariables, 'siteId' | 'section' | 'sectionTarget' | 'payload'> & {
+  /** The opened monitoring form. None for a new one, or for a registration section. */
+  monitorId?: string
+  /** Requests cannot be sent now: the save waits on the device. */
+  offline: boolean
+}
+
+/**
+ * Describes a section save. A new monitoring form gets a local id here, so saving it again
+ * updates the same form instead of creating another one, also offline.
+ */
+export function buildSave({
+  siteId,
+  section,
+  sectionTarget,
+  monitorId,
+  payload,
+  offline
+}: NewSave): SaveVariables {
+  return {
+    saveId: crypto.randomUUID(),
+    api: getApiUrl(),
+    siteId,
+    section,
+    sectionTarget,
+    monitorId: sectionTarget === 'monitors' ? (monitorId ?? newLocalId()) : undefined,
+    payload,
+    savedAt: Date.now(),
+    sentInBackground: offline
+  }
 }
 
 export type SaveMutation = Mutation<unknown, Error, SaveVariables>
@@ -158,8 +198,8 @@ export function saveMutationOptions(
       await queryClient.invalidateQueries({ queryKey: siteKeys.monitors(variables.siteId) })
     },
     onError: (_error, variables) => {
-      // A save sent straight away reports its error in the form; a queued one has no form open.
-      if (variables.queued) toast.error(syncLanguage.failedToast)
+      // A save sent straight away reports its error in the form.
+      if (variables.sentInBackground) toast.error(syncLanguage.failedToast)
     }
   }
 }
@@ -271,7 +311,7 @@ export function retrySave(queryClient: QueryClient, mutation: SaveMutation) {
   if (!variables) return
   queryClient.getMutationCache().remove(mutation)
   markSavesSettled([variables.saveId])
-  const retry = { ...variables, saveId: crypto.randomUUID(), queued: true }
+  const retry = { ...variables, saveId: crypto.randomUUID(), sentInBackground: true }
   queryClient
     .getMutationCache()
     .build(queryClient, {

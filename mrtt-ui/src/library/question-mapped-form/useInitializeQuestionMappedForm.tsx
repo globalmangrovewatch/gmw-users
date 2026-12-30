@@ -9,12 +9,11 @@ import { toast } from '@/components/ui/toast'
 import { setLoadedValue } from '@/library/question-mapped-form/loadedValues'
 
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
-import { getApiUrl } from '@/lib/trainingMode'
 import { flushPersistedQueries } from '@/lib/offline/queryPersistence'
 import {
   applyQueuedSave,
+  buildSave,
   isLocalId,
-  newLocalId,
   replaceWaitingSaves,
   saveMutationOptions,
   serverIdFor,
@@ -192,27 +191,21 @@ export function useSaveRegistrationSection<
       fields.map((key) => [key, all[key]])
     ) as MutationPayload
 
-    // A new monitoring form gets an id now, so later saves update it instead of creating
-    // another one, also when it is created offline.
+    const isOffline = !onlineManager.isOnline()
     const isNewMonitor = sectionTarget === 'monitors' && !monitorId
-    const targetMonitorId = isNewMonitor ? newLocalId() : monitorId
-    const queued = !onlineManager.isOnline()
-    const variables: SaveVariables = {
-      saveId: crypto.randomUUID(),
-      api: getApiUrl(),
+    const variables = buildSave({
       siteId,
       section,
       sectionTarget,
-      monitorId: sectionTarget === 'monitors' ? targetMonitorId : undefined,
+      monitorId,
       payload: mapDataForApi(section, sectionValues, sectionTarget),
-      savedAt: Date.now(),
-      queued
-    }
+      offline: isOffline
+    })
 
     replaceWaitingSaves(queryClient, variables)
     const sent = mutation.mutateAsync(variables)
 
-    if (queued) {
+    if (isOffline) {
       // Waits on the device; a failure later shows in the sync details, not here.
       sent.catch(() => {})
       applyQueuedSave(queryClient, variables)
@@ -225,12 +218,12 @@ export function useSaveRegistrationSection<
 
     // What was saved is no longer an unsaved change.
     fields.forEach((key) => setLoadedValue(form, key as Path<TFormValues>, all[key]))
-    if (isNewMonitor && targetMonitorId) {
+    if (isNewMonitor && variables.monitorId) {
       // Sent at once, it already has its server id.
-      onNewMonitorId?.(serverIdFor(targetMonitorId) ?? targetMonitorId)
+      onNewMonitorId?.(serverIdFor(variables.monitorId) ?? variables.monitorId)
     }
 
-    return queued ? 'queued' : 'sent'
+    return isOffline ? 'queued' : 'sent'
   }
 
   return { save, mutation }
