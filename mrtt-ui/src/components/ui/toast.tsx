@@ -29,7 +29,7 @@ const classNames: NonNullable<ToasterProps['toastOptions']>['classNames'] = {
 function Toaster(props: ToasterProps) {
   return (
     // The app has no dark mode: force light so the text colour always matches the white
-    // background (GMW-1043 on mangrove-atlas: "system" gave near-white text on white).
+    // background ("system" gave near-white text on white in dark mode).
     <Sonner
       theme='light'
       className='toaster group font-sans'
