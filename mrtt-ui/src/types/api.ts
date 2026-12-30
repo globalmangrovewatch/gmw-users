@@ -43,8 +43,11 @@ export type Organization = {
   /** The organization's GMA claim; only its admins (and site admins) get it. */
   gma_membership?: GmaMembership
   gma_chapter_name?: string | null
-  /** Names of the organization's admins, for users deciding whether to ask to join. */
-  admins?: { name: string }[]
+  /**
+   * Names of the organization's admins, for users deciding whether to ask to join. `null` when
+   * the API has none to show.
+   */
+  admins?: { name: string }[] | null
 }
 
 export type GmaMembership = 'member' | 'national_chapter' | 'none'

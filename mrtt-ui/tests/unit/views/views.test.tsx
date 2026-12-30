@@ -190,14 +190,79 @@ describe('Organizations', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('lists the admins of organizations the user can ask to join', async () => {
+  it('reads each organization’s admins from its details and counts all but the first', async () => {
     responses['/organizations'] = organizationsPage([
-      { id: 6, organization_name: 'Other org', admins: [{ name: 'Ana' }, { name: 'Ben' }] }
+      { id: 4, organization_name: 'Your org', role: 'org-user' },
+      { id: 6, organization_name: 'Other org' },
+      { id: 7, organization_name: 'Small org' }
     ])
+    responses['/organizations/6'] = {
+      id: 6,
+      organization_name: 'Other org',
+      admins: [{ name: 'Ana' }, { name: 'Ben' }, { name: 'Cai' }, { name: 'Dee' }]
+    }
+    responses['/organizations/7'] = {
+      id: 7,
+      organization_name: 'Small org',
+      admins: [{ name: 'Eva' }]
+    }
     renderView(<Organizations />)
 
     const row = (await screen.findByText('Other org')).closest('li')!
-    expect(within(row).getByText('Ana | Ben')).toBeInTheDocument()
+    expect(await within(row).findByText('Ana')).toBeInTheDocument()
+    expect(within(row).getByText('3 more')).toHaveAttribute('title', 'Ben, Cai, Dee')
+    expect(within(row).queryByText('Ben')).not.toBeInTheDocument()
+
+    const smallRow = screen.getByText('Small org').closest('li')!
+    expect(await within(smallRow).findByText('Eva')).toBeInTheDocument()
+    expect(within(smallRow).queryByText(/more$/)).not.toBeInTheDocument()
+
+    // Only the organizations the user can ask to join, not their own.
+    const detailPaths = calls('GET')
+      .map(({ path }) => path)
+      .filter((path) => /^\/organizations\/\d+$/.test(path))
+    expect(detailPaths.sort()).toEqual(['/organizations/6', '/organizations/7'])
+  })
+
+  it('notes when an organization’s details have no admins, but not while they load', async () => {
+    responses['/organizations'] = organizationsPage([
+      { id: 6, organization_name: 'No admins org' },
+      { id: 7, organization_name: 'Empty admins org' },
+      { id: 9, organization_name: 'Loading org' }
+    ])
+    responses['/organizations/6'] = { id: 6, organization_name: 'No admins org', admins: null }
+    responses['/organizations/7'] = { id: 7, organization_name: 'Empty admins org', admins: [] }
+    // Organization 9's details never arrive.
+    const respond = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((url, init) =>
+      new URL(url).pathname === '/organizations/9' ? new Promise(() => {}) : respond(url, init)
+    )
+    renderView(<Organizations />)
+    const { noAdmins } = language.pages.organizations
+
+    const row = (await screen.findByText('No admins org')).closest('li')!
+    expect(await within(row).findByText(noAdmins)).toBeInTheDocument()
+    const emptyRow = screen.getByText('Empty admins org').closest('li')!
+    expect(await within(emptyRow).findByText(noAdmins)).toBeInTheDocument()
+    const loadingRow = screen.getByText('Loading org').closest('li')!
+    expect(within(loadingRow).queryByText(noAdmins)).not.toBeInTheDocument()
+  })
+
+  it('shows the admins of suggested organizations from their details', async () => {
+    responses['/organizations/suggested'] = [{ id: 8, organization_name: 'Suggested org' }]
+    responses['/organizations/8'] = {
+      id: 8,
+      organization_name: 'Suggested org',
+      admins: [{ name: 'Ana' }, { name: 'Ben' }]
+    }
+    renderView(<Organizations />)
+
+    const section = await screen.findByRole('region', {
+      name: language.pages.organizations.titleSuggestedOrganizations
+    })
+    const row = within(section).getByText('Suggested org').closest('li')!
+    expect(await within(row).findByText('Ana')).toBeInTheDocument()
+    expect(within(row).getByText('1 more')).toHaveAttribute('title', 'Ben')
   })
 
   it('asks to join an organization and then shows the request as pending', async () => {

@@ -1,7 +1,7 @@
 'use client'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { type ComponentProps, useEffect, useState } from 'react'
 
 import DownloadDataMenu from '@/components/DownloadDataMenu'
 import LoadingIndicator from '@/components/LoadingIndicator'
@@ -53,6 +53,19 @@ const useDebouncedValue = <T,>(value: T, delay: number) => {
   return debounced
 }
 
+type OrganizationRowProps = Omit<ComponentProps<typeof OrganizationListRow>, 'organization'> & {
+  organization: Organization
+}
+
+// The organization lists don't include the admins, so each row reads them from the
+// organization's details. Until those arrive (or if they fail) the row shows without them; once
+// they arrive with no admins, the row says so.
+function OrganizationRow({ organization, ...props }: OrganizationRowProps) {
+  const { data: details } = useQuery(organizationQueries.detail(organization.id))
+  const admins = details ? (details.admins ?? organization.admins ?? null) : organization.admins
+  return <OrganizationListRow organization={{ ...organization, admins }} {...props} />
+}
+
 function Organizations() {
   const [search, setSearch] = useState('')
   const [country, setCountry] = useState<string | null>(null)
@@ -88,7 +101,7 @@ function Organizations() {
   )
 
   const renderOrganizationRow = (organization: Organization) => (
-    <OrganizationListRow
+    <OrganizationRow
       key={organization.id}
       organization={organization}
       isJoinRequested={requestedIds.has(organization.id)}
